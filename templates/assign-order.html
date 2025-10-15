@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   {% include 'include/head.html' %}
+   <title>Assign Rider</title>
+</head>
+<body>
+   <div id="layout-wrapper">
+      {% include 'include/inside.html' %}
+      {% include 'include/sidebar.html' %}
+
+      <div class="main-content">
+         <div class="page-content">
+            <div class="container-fluid">
+               <h4>Assign Rider for Order ID: {{ order.id }}</h4>
+                    <form method="POST" action="{{ url_for('assign_delivery_post') }}">
+                        <input type="hidden" name="order_id" value="{{ order.id }}">
+
+                        <label for="rider">Select Rider:</label>
+                        <select name="rider_id" id="rider" required>
+                            <option value="">-- Select Rider --</option>
+                            {% for rider in riders %}
+                                <option value="{{ rider.id }}">{{ rider.title }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <br><br>
+                        <button type="submit">Assign</button>
+                    </form>
+            </div>
+         </div>
+      </div>
+   </div>
+
+   {% include 'include/lundryfoot.html' %}
+</body>
+</html>

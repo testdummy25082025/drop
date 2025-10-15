@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    {% include 'include/head.html' %}
+    <title>Ad Campaign Orders</title>
+  </head>
+  <body>
+    <div id="layout-wrapper">
+      {% include 'include/inside.html' %}
+      {% include 'include/sidebar.html' %}
+
+      <div class="main-content">
+        <div class="page-content">
+          <div class="container-fluid">
+            <div class="row">
+              <div class="col-12">
+                <div class="card">
+                  <div class="card-body">
+                    <h4 class="card-title mb-4">Ad Campaigns</h4>
+
+                    <table id="categoryTable" class="table dt-responsive nowrap w-100">
+
+                      <!-- Controls -->
+                      <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                          <label>Show
+                            <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                              <option value="10">10</option>
+                              <option value="25">25</option>
+                              <option value="50">50</option>
+                              <option value="100">100</option>
+                            </select>
+                            entries
+                          </label>
+                        </div>
+                        <div>
+                          <label>Search:
+                            <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search campaigns...">
+                          </label>
+                        </div>
+                      </div>
+
+                      <thead>
+                        <tr>
+                          <th>Sr No.</th>
+                          <th>Title</th>
+                          <th>Subtitle</th>
+                          <th>Vehicle Type</th>
+                          <th>Status</th>
+                          <th>Start Date</th>
+                          <th>End Date</th>
+                          <th>Charge</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for campaign in campaigns %}
+                        <tr>
+                          <td>{{ campaign.sr_no }}</td>
+                          <td>{{ campaign.campaign_title }}</td>
+                          <td>{{ campaign.campaign_subtitle }}</td>
+                          <td>{{ campaign.vehicle_type }}</td>
+                          <td><span class="badge rounded-pill bg-info font-size-12">{{ campaign.campaign_status }}</span></td>
+                          <td>{{ campaign.start_date.strftime('%Y-%m-%d') if campaign.start_date else '' }}</td>
+                          <td>{{ campaign.end_date.strftime('%Y-%m-%d') if campaign.end_date else '' }}</td>
+                          <td>{{ campaign.charge }}</td>
+                        </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+
+                    <!-- Pagination -->
+                    <div class="mt-3">
+                      <nav>
+                        <ul class="pagination">
+                          {% for p in range(1, total_pages + 1) %}
+                          <li class="page-item {% if p == page %}active{% endif %}">
+                            <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+                          </li>
+                          {% endfor %}
+                        </ul>
+                      </nav>
+                    </div>
+
+                    <!-- Script -->
+                    <script>
+                      function filterTable() {
+                        const input = document.getElementById("searchInput").value.toLowerCase();
+                        const rows = document.querySelectorAll("#categoryTable tbody tr");
+                        rows.forEach(row => {
+                          const text = row.textContent.toLowerCase();
+                          row.style.display = text.includes(input) ? "" : "none";
+                        });
+                      }
+
+                      function updateTable() {
+                        const limit = parseInt(document.getElementById("entriesSelect").value);
+                        const rows = document.querySelectorAll("#categoryTable tbody tr");
+                        rows.forEach((row, index) => {
+                          row.style.display = index < limit ? "" : "none";
+                        });
+                        document.getElementById("searchInput").value = "";
+                      }
+
+                      window.onload = updateTable;
+                    </script>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% include 'include/lundryfoot.html' %}
+    </div>
+  </body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>Edit Coupon</title>
+</head>
+<body>
+    <div id="layout-wrapper">
+        {% include 'include/inside.html' %}
+        {% include 'include/sidebar.html' %}
+
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="card">
+                                <div class="card-body">
+
+                                    <!-- Flash messages -->
+                                    {% with messages = get_flashed_messages(with_categories=true) %}
+                                      {% if messages %}
+                                        <div class="flash-container">
+                                          {% for category, message in messages %}
+                                            <div class="flash-message {{ category }}">
+                                              {{ message }}
+                                              <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                                            </div>
+                                          {% endfor %}
+                                        </div>
+                                      {% endif %}
+                                    {% endwith %}
+
+                                    <form method="POST" enctype="multipart/form-data">
+
+                                        <!--Row1 Coupon Image, Expiry Date, and Coupon Code -->
+                                        <div class="row mb-3">
+                                            <div class="col-md-4">
+                                                <label class="card-title mb-2" for="coupon_image">Image(max 64KB)</label>
+                                                <input type="file" class="form-control" id="coupon_image" name="coupon_image" />
+                                                {% if coupon.c_img %}
+                                                <div class="mt-2">
+                                                    <img src="data:image/png;base64,{{ coupon.c_img }}" width="100">
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label>Coupon Expiry Date</label>
+                                                <input type="date" name="coupon_expired_date" class="form-control" value="{{ coupon.cdate }}" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="card-title mb-2" for="coupon_ctitle">Coupon Code</label>
+                                                <input type="text" class="form-control" id="coupon_ctitle" name="coupon_ctitle" value="{{ coupon.ctitle }}" required />
+                                            </div>
+                                        </div>
+
+                                        <!-- Row 2Title, Subtitle, Status, and Min Order Amount -->
+                                        <div class="row mb-3">
+                                            <div class="col-md-3">
+                                                <label class="card-title mb-2" for="coupon_title">Title</label>
+                                                <input type="text" class="form-control" id="coupon_title" name="coupon_title" value="{{ coupon.c_title }}" required />
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="card-title mb-2" for="coupon_subtitle">Subtitle</label>
+                                                <input type="text" class="form-control" id="coupon_subtitle" name="coupon_subtitle" value="{{ coupon.subtitle }}" required />
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="card-title mb-2" for="coupon_status">Status</label>
+                                                <select class="form-control" id="coupon_status" name="coupon_code_status" required>
+                                                    <option value="1" {% if coupon.status == 1 %}selected{% endif %}>Publish</option>
+                                                    <option value="0" {% if coupon.status == 0 %}selected{% endif %}>Unpublish</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label>Coupon Min Order Amount</label>
+                                                <input type="number" id="coupon_min_amount" class="form-control" name="coupon_min_amount" step="1" value="{{ coupon.min_amt }}" required>
+                                            </div>
+                                        </div>
+
+                                        <!-- row3: Coupon Value -->
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="coupon_value">Coupon Value</label>
+                                                <input type="number" id="coupon_value" class="form-control" name="coupon_value" value="{{ coupon.c_value }}" step="1" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row mb-3">
+                                            <div class="col-md-12">
+                                                <label for="coupon_desc">Coupon Description</label>
+                                                <textarea class="form-control" rows="5" id="coupon_desc" name="coupon_desc">{{ coupon.c_desc }}</textarea>
+                                            </div>
+                                        </div>
+
+                                        <!--  Submit Button -->
+                                        <div class="col-12 mt-3">
+                                            <button type="submit" class="btn btn-primary mb-2">Update Coupon</button>
+                                        </div>
+
+                                    </form>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'include/lundryfoot.html' %}
+</body>
+</html>

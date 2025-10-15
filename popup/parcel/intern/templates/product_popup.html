@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List Coupon</title>
+</head>
+<body>
+
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+              <h4 class="mb-3">Product </h4>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-container">
+                   {% for category, message in messages %}
+                   <div class="flash-message {{ category }}">
+                    {{ message }}
+                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                   </div>
+                  {% endfor %}
+                </div>
+               {% endif %}
+               {% endwith %}
+
+                                                            <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                                               <div>
+                                                <label>
+                                                 Show
+                                                  <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                                   <option value="10">10</option>
+                                                   <option value="25">25</option>
+                                                   <option value="50">50</option>
+                                                   <option value="100">100</option>
+                                                  </select>
+                                                  entries
+                                                </label>
+                                               </div>
+                                             <div>
+                                    <label>Search:
+                                    <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search categories...">
+                                    </label>
+                                 </div>
+                              </div>
+
+
+
+                              
+
+               
+
+               <!-- Add Coupon Button -->
+               <button class="btn btn-sm btn-primary text-white mb-3" data-bs-toggle="modal" data-bs-target="#addCouponModal">
+                   <i data-feather="plus"></i> Add product
+               </button>
+
+               <!-- Add Coupon Modal (single) -->
+               <div class="modal fade" id="addCouponModal" tabindex="-1" aria-labelledby="addCoupon" aria-hidden="true">
+                   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                       <div class="modal-content">
+                           <div class="modal-header">
+                               <h5 class="modal-title" id="addCoupon">Add Product</h5>
+                               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                           </div>
+
+                           <div class="modal-body">
+                                   <form method="POST" enctype="multipart/form-data" action="/add-product">
+                                        <div class="row">
+                                            <!-- Category Dropdown -->
+                                            <div class="mb-3 col-md-6">
+                                                <label for="cat_id" class="form-label">Select Category*</label>
+                                                <select class="form-control" name="cat_id" id="cat_id" onchange="this.form.submit()" required>
+                                                    <option value="">Select Category</option>
+                                                    {% for category in categories %}
+                                                        <option value="{{ category.id }}" {% if selected_cat_id == category.id %}selected{% endif %}>{{ category.title }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <!-- Subcategory Dropdown -->
+                                            <div class="mb-3 col-md-6">
+                                                <label for="sub_cat_id" class="form-label">Select SubCategory*</label>
+                                                <select class="form-control" name="sub_cat_id" id="sub_cat_id" required>
+                                                    <option value="">Select SubCategory</option>
+                                                    {% for sub_cat in sub_categories %}
+                                                        <option value="{{ sub_cat.id }}">{{ sub_cat.title }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <!-- Product Name -->
+                                            <div class="mb-3 col-md-6">
+                                                <label for="product_name" class="form-label">Product Name*</label>
+                                                <input type="text" class="form-control" id="product_name" name="product_name" placeholder="Enter Product Name" required>
+                                            </div>
+
+                                            <!-- Product Price -->
+                                            <div class="mb-3 col-md-6">
+                                                <label for="product_price" class="form-label">Product Price*</label>
+                                                <input type="text" class="form-control" id="product_price" name="product_price" placeholder="Enter Product Price" required>
+                                            </div>
+                                                                                
+                                            <!-- Product Status --> 
+                                            <div class="mb-3 col-md-6">
+                                                <label>Sub Category Status</label>
+                                                <select name="status" class="form-control" required>
+                                                    <option value="1">Publish</option>
+                                                    <option value="0">UnPublish</option>
+                                                </select>
+                                            </div>                                                                                      
+                                            <!-- <div class="mb-3 col-md-6">
+                                                <label class="card-title mb-4" for="status" >Product Status</label>
+                                                <select class="form-control" id="status" name="status" required>
+                                                    <option value="1">Publish</option>
+                                                    <option value="0">Unpublish</option>
+                                                </select>
+                                            </div> -->
+                                        </div>
+
+                                        <!-- Submit Button -->
+                                        <div class="col-12 mt-3">
+                                            <button type="submit" class="btn btn-primary mb-2">Add</button>
+                                        </div>
+                                    </form>
+                          </div>
+                       </div>
+                   </div>
+               </div>
+
+               <!--  Table -->
+               <div class="table-responsive">
+                   <table class="table table-bordered" id="categoryTable">
+                       <thead>
+                           <tr>
+                               <th>Sr No.</th>
+                               <th>Category Title</th>
+                                <th>Sub Category Title</th>
+                                <th>Product Title</th>
+                                <th>Product Price</th>
+                                <th>Product Status</th>
+                                <th>Action</th>
+                           </tr>
+                       </thead>
+                                           <tbody>
+                                                {% for product in products %}
+                                                <tr>
+                                                    <td>{{ loop.index }}</td>
+                                                    <td>{{ product.category_title }}</td>
+                                                    <td>{{ product.subcategory_title }}</td>
+                                                    <td>{{ product.title }}</td>
+                                                    <td>{{ product.price }}</td>
+                                                    <td>
+                                                        <span class="badge {% if product.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                                                            {% if product.status == 1 %}Publish{% else %}Unpublish{% endif %}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <button 
+                                                            class="btn btn-sm btn-primary" 
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#editCouponModal{{ product.id }}">
+                                                            Edit
+                                                        </button>
+                                                    </td>                                                    
+                                                </tr>
+
+
+                                            <div class="modal fade" id="editCouponModal{{ product.id }}" tabindex="-1" aria-labelledby="editCouponLabel{{ product.id }}" aria-hidden="true">
+                                              <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                               <div class="modal-content">
+                                                 <div class="modal-header">
+                                                  <h5 class="modal-title" id="editCouponLabel{{ product.id }}">Edit Coupon</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                 </div>
+                                                <div class="modal-body">
+                                                   <form method="POST">
+                                        <!-- Category Dropdown -->
+                                                      <label>Select Category</label>
+                                                         <select class="form-control" name="cat_id" required>
+                                            <option value="" disabled>Select Category</option>
+                                            {% for category in categories %}
+                                                <option value="{{ category.id }}" {% if category.id == product.cat_id %}selected{% endif %}>
+                                                    {{ category.title }}
+                                                </option>
+                                            {% endfor %}
+                                                        </select>
+
+                                        <!-- Subcategory Dropdown -->
+                                                      <label>Select Subcategory</label>
+                                                         <select class="form-control" name="sub_cat_id" required>
+                                                            <option value="" disabled>Select Subcategory</option>
+                                                            {% for subcat in sub_categories %}
+                                                               <option value="{{ subcat.id }}" {% if subcat.id == product.subcat_id %}selected{% endif %}>
+                                                                  {{ subcat.title }}
+                                                               </option>
+                                                           {% endfor %}
+                                                        </select>
+
+                                        <!-- Product Fields -->
+                                                      <div class="form-group">
+                                                        <label>Product Title</label>
+                                                           <input type="text" class="form-control" name="product_name" value="{{ product.title }}" required>
+                                                       </div>
+                                                       <div class="form-group">
+                                                         <label>Product Price</label>
+                                                            <input type="number" class="form-control" name="product_price" value="{{ product.price }}" required>
+                                                       </div>
+                                                       <div class="form-group">
+                                                            <label class="mb-3 col-md-6" for="status">Status</label>
+                                                               <select class="form-control" id="status" name="status" required>
+                                                                 <option value="1" {% if product.status == 1 %}selected{% endif %}>Publish</option>
+                                                                 <option value="0" {% if product.status == 0 %}selected{% endif %}>Unpublish</option>
+                                                               </select>
+                                                        </div>
+
+                                                       <button type="submit" class="btn btn-primary">Update Product</button>
+                                                    </form>
+                                           </div>
+                                       </div>
+                                   </div>
+                               </div>
+
+                            {% endfor %}
+                        </tbody>
+                 </table>
+               </div>
+               <div class="d-flex justify-content-between align-items-center mt-3">
+                                        <div id="tableInfo" class="small text-muted"></div>
+                                        <div>
+                                            <button id="prevBtn" class="btn btn-sm btn-secondary" onclick="prevPage()">Previous</button>
+                                            <button id="nextBtn" class="btn btn-sm btn-secondary" onclick="nextPage()">Next</button>
+                                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'include/lundryfoot.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+                                       

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>{{ 'Edit' if edit_mode else 'Add' }} Delivery Boy</title>
+</head>
+<body>
+    <div id="layout-wrapper">
+        {% include 'include/inside.html' %}
+        {% include 'include/sidebar.html' %}
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4 class="mb-3">{{ 'Edit' if edit_mode else 'Add' }} Delivery Boy</h4>
+
+                                    <!-- Flash messages -->
+                                    {% with messages = get_flashed_messages(with_categories=true) %}
+                                    {% if messages %}
+                                    <div class="flash-container">
+                                        {% for category, message in messages %}
+                                        <div class="flash-message {{ category }}">
+                                            {{ message }}
+                                            <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                    {% endwith %}
+
+                                    <!-- Form -->
+                                    <form method="POST" enctype="multipart/form-data" action="/add-rider">
+                                        <div class="row">
+                                            <!-- Full Name -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="cname">Full Name *</label>
+                                                <input type="text" name="cname" class="form-control" required value="{{ data.title if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Mobile -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="mobile">Mobile *</label>
+                                                <input type="text" name="mobile" class="form-control" required value="{{ data.mobile if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Email -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="email">Email *</label>
+                                                <input type="email" name="email" class="form-control" required value="{{ data.email if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Password -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="password">Password *</label>
+                                                <input type="text" name="password" class="form-control" required value="{{ data.password if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Zone -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="dzone">Delivery Zone *</label>
+                                                <select name="dzone" class="form-control" required>
+                                                    {% for zone in zones %}
+                                                        <option value="{{ zone.id }}" {% if edit_mode and zone.id == data.dzone %}selected{% endif %}>{{ zone.title }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <!-- Vehicle Type -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="vehicle_type">Vehicle Type *</label>
+                                                <select name="vehicle_type" class="form-control" required>
+                                                    {% for vehicle in vehicles %}
+                                                        <option value="{{ vehicle.id }}" {% if edit_mode and vehicle.id == data.vehicle_type %}selected{% endif %}>{{ vehicle.title }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+
+                                            <!-- Vehicle Number (ID) -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="vehicle_id">Vehicle Number *</label>
+                                                <input type="text" name="vehicle_id" class="form-control" required value="{{ data.vehicle_id if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Vehicle Subtype -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="vehicle_subtype">Vehicle Subtype *</label>
+                                                <input type="text" name="vehicle_subtype" class="form-control" required value="{{ data.subtitle if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Commission -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="commission">Commission *</label>
+                                                <input type="text" name="commission" class="form-control" required value="{{ data.commission if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Rate -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="arate">Rate Per KM *</label>
+                                                <input type="text" name="arate" class="form-control" required value="{{ data.rate if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Country Code -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="lcode">Country Code *</label>
+                                                <input type="text" name="lcode" class="form-control" required value="{{ data.lcode if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Full Address -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="FullAddress">Full Address *</label>
+                                                <textarea name="FullAddress" class="form-control" required>{{ data.full_address if edit_mode else '' }}</textarea>
+                                            </div>
+
+                                            <!-- Pincode -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="pincode">Pincode *</label>
+                                                <input type="text" name="pincode" class="form-control" required value="{{ data.pincode if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Landmark -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="landmark">Landmark *</label>
+                                                <input type="text" name="landmark" class="form-control" required value="{{ data.landmark if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Driver License Document Upload -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="driver_doc">Driver License Document (PDF) *</label>
+                                                <input type="file" name="driver_doc" accept="application/pdf" class="form-control" {% if not edit_mode %}required{% endif %}>
+                                            </div>
+
+                                            <!-- Vehicle License Document Upload -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="vehicle_doc">Vehicle License Document (PDF) *</label>
+                                                <input type="file" name="vehicle_doc" accept="application/pdf" class="form-control" {% if not edit_mode %}required{% endif %}>
+                                            </div>
+
+                                            <!-- Insurance Document Upload -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="insurance_doc">vehicle Insurance Document (PDF) *</label>
+                                                <input type="file" name="insurance_doc" accept="application/pdf" class="form-control" {% if not edit_mode %}required{% endif %}>
+                                            </div>
+
+                                            <!-- Bank Name -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="bname">Bank Name *</label>
+                                                <input type="text" name="bname" class="form-control" value="{{ data.bank_name if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Account Holder -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="rname">Account Holder Name *</label>
+                                                <input type="text" name="rname" class="form-control" value="{{ data.receipt_name if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Account Number -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="ano">Account Number *</label>
+                                                <input type="text" name="ano" class="form-control" value="{{ data.acc_number if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- IFSC -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="ifsc">IFSC *</label>
+                                                <input type="text" name="ifsc" class="form-control" value="{{ data.ifsc if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- PayPal -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="paypal">PayPal ID *</label>
+                                                <input type="text" name="paypal" class="form-control" value="{{ data.paypal_id if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- UPI -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="upi">UPI ID *</label>
+                                                <input type="text" name="upi" class="form-control" value="{{ data.upi_id if edit_mode else '' }}">
+                                            </div>
+
+                                            <!-- Status -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="status">Status</label>
+                                                <select name="status" class="form-control">
+                                                    <option value="1" {% if edit_mode and data.status == 1 %}selected{% endif %}>Publish</option>
+                                                    <option value="0" {% if edit_mode and data.status == 0 %}selected{% endif %}>Unpublish</option>
+                                                </select>
+                                            </div>
+
+                                            <!-- Image Upload -->
+                                            <div class="col-md-6 mb-3">
+                                                <label for="cat_img">Image *</label>
+                                                <input type="file" name="cat_img" accept="image/*" class="form-control" value="{{ data.upi_id if edit_mode else '' }}">
+                                            </div>
+                                        </div>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        {{ 'Update' if edit_mode else 'Add' }}
+                                    </button>                                    
+                                </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'include/lundryfoot.html' %}
+</body>
+</html>

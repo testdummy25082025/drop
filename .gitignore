@@ -1,0 +1,26 @@
+```gitignore
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# virtualenvs
+drop/
+venv/
+.venv/
+
+# env files
+.env
+.env.local
+
+# OS files
+.DS_Store
+
+# Docker
+.dockerignore
+
+# logs
+*.log
+```

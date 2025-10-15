@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+   <head>
+      {% include 'include/head.html' %}
+      <title>Pending Orders</title>
+   </head>
+   <body>
+      <div id="layout-wrapper">
+         {% include 'include/inside.html' %}
+         {% include 'include/sidebar.html' %}
+
+         <div class="main-content">
+            <div class="page-content">
+               <div class="container-fluid">
+                  <div class="row">
+                     <div class="col-12">
+                        <div class="card">
+                           <div class="card-body">
+                              <table class="table dt-responsive nowrap w-100">
+                                 <body>
+                                    {% with messages = get_flashed_messages(with_categories=true) %}
+                                      {% if messages %}
+                                        <div class="flash-container">
+                                          {% for category, message in messages %}
+                                            <div class="flash-message {{ category }}">
+                                              {{ message }}
+                                              <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                                            </div>
+                                          {% endfor %}
+                                        </div>
+                                      {% endif %}
+                                    {% endwith %}
+
+                                    <div class="card-title mb-4">
+                                      <p><strong>Edit Category</strong></p>
+
+                                      <form method="POST" enctype="multipart/form-data">
+                                        <label class="card-title mb-4" for="title">Category Name</label>
+                                        <input 
+                                          type="text" 
+                                          id="title" 
+                                          name="title" 
+                                          value="{{ category.title }}" 
+                                          placeholder="Enter category name" 
+                                          required 
+                                        />
+                                        <label for="status">Category Status</label>
+                                        <select id="status" name="status" required>
+                                          <option value="1" {% if category.status == 1 %}selected{% endif %}>Publish</option>
+                                          <option value="0" {% if category.status == 0 %}selected{% endif %}>Unpublish</option>
+                                        </select>
+
+                                        <input type="submit" value="Update Category" />
+                                      </form>
+                                    </div>
+
+                                  </body>
+                              </table>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      {% include 'include/lundryfoot.html' %}
+   </body>
+</html>

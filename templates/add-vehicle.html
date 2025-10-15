@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    {% include 'include/head.html' %}
+    <title>Add Vehicle</title>
+  </head>
+  <body>
+    <div id="layout-wrapper">
+      {% include 'include/inside.html' %}
+      {% include 'include/sidebar.html' %}
+
+      <div class="main-content">
+        <div class="page-content">
+          <div class="container-fluid">
+            <div class="row">
+              <div class="col-lg-12">
+                <div class="card">
+                  <div class="card-body">
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                      {% if messages %}
+                      <div class="flash-container">
+                        {% for category, message in messages %}
+                          <div class="flash-message {{ category }}">
+                            {{ message }}
+                            <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                          </div>
+                        {% endfor %}
+                      </div>
+                      {% endif %}
+                    {% endwith %}
+
+                    <form method="POST" enctype="multipart/form-data" action="{{ url_for('add_vehicle') }}">
+
+                      <div class="row">
+                        <div class="form-group col-md-6 mb-3">
+                          <label for="vtitle">Vehicle Title*</label>
+                          <input type="text" class="form-control" id="vtitle" name="vtitle" required>
+                        </div>
+
+                        <div class="form-group col-md-6 mb-3">
+                          <label for="cat_img">Upload Vehicle Image * (max 64KB)</label>
+                          <input type="file" class="form-control" id="cat_img" name="cat_img" required>
+                        </div>
+                      </div>
+
+                      <div class="row">
+                        <div class="form-group col-md-3 mb-3">
+                          <label for="ukms">Base Delivery Distance*</label>
+                          <input type="text" class="form-control" id="ukms" name="ukms" required>
+                        </div>
+
+                        <div class="form-group col-md-3 mb-3">
+                          <label for="uprice">Base Delivery Charge*</label>
+                          <input type="text" class="form-control" id="uprice" name="uprice" required>
+                        </div>
+
+                        <div class="form-group col-md-3 mb-3">
+                          <label for="aprice">Extra Delivery Charge*</label>
+                          <input type="text" class="form-control" id="aprice" name="aprice" required>
+                        </div>
+
+                        <div class="form-group col-md-3 mb-3">
+                          <label for="ttime">Time Taken 1 Km (mins)*</label>
+                          <input type="text" class="form-control" id="ttime" name="ttime" required>
+                        </div>
+                      </div>
+
+                      <div class="row">
+                        <div class="form-group col-md-4 mb-3">
+                          <label for="status">Status</label>
+                          <select class="form-control" id="status" name="status" required>
+                            <option value="1">Publish</option>
+                            <option value="0">Unpublish</option>
+                          </select>
+                        </div>
+
+                        <div class="form-group col-md-4 mb-3">
+                          <label for="capcity">Vehicle Capacity*</label>
+                          <input type="text" class="form-control" id="capcity" name="capcity" required>
+                        </div>
+
+                        <div class="form-group col-md-4 mb-3">
+                          <label for="size">Vehicle Size*</label>
+                          <input type="text" class="form-control" id="size" name="size" required>
+                        </div>
+                      </div>
+
+                      <div class="form-group mb-3">
+                        <label for="cdesc">Vehicle Description*</label>
+                        <textarea class="form-control" id="cdesc" name="cdesc" rows="4" required></textarea>
+                      </div>                     
+
+                      <button type="submit" class="btn btn-primary">Add Vehicle</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% include 'include/lundryfoot.html' %}
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    </div>
+  </body>
+</html>

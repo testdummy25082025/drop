@@ -1,0 +1,56 @@
+<div class="container-fluid">
+  <h5 class="mb-3 fw-bold text-primary">Order Preview</h5>
+  
+  <!-- Order Information -->
+  <div class="mb-3">
+    <h6 class="text-secondary">Order Details</h6>
+    <div><strong>Order No:</strong> {{ order.id }}</div>
+    <div><strong>Order Date:</strong> {{ order.odate.strftime('%d-%m-%Y') if order.odate else 'N/A' }}</div>
+    <div><strong>Transaction ID:</strong> {{ order.trans_id or 'N/A' }}</div>
+    <div><strong>Status:</strong> <span class="badge bg-warning text-dark">{{ order.o_status }}</span></div>
+  </div>
+
+  <!-- Customer Information -->
+  <div class="mb-3">
+    <h6 class="text-secondary">Customer Details</h6>
+    <div><strong>Name:</strong> {{ user.name }}</div>
+    <div><strong>Mobile:</strong> {{ user.mobile or 'N/A' }}</div>
+  </div>
+
+  <!-- Amounts -->
+  <div class="mb-3">
+    <h6 class="text-secondary">Order Amount Summary</h6>
+    <div><strong>Subtotal:</strong> ₹{{ order.subtotal or 0 }}</div>
+    <div><strong>Wallet Used:</strong> ₹{{ order.wallet or 0 }}</div>
+    <div><strong>Paid Amount:</strong> ₹{{ order.total or 0 }}</div>
+  </div>
+
+  <!-- Payment and Logistics -->
+  <div class="mb-3">
+    <h6 class="text-secondary">Payment & Delivery Info</h6>
+    <div><strong>Payment Gateway:</strong> {{ order.payment_mode or 'N/A' }}</div>
+    <div><strong>Category:</strong> {{ order.category or 'N/A' }}</div>
+    <div><strong>Vehicle Type:</strong> {{ order.vehicle_type or 'N/A' }}</div>
+    <div><strong>Total Distance:</strong> {{ order.distance or 'N/A' }} km</div>
+  </div>
+
+  <!-- Pickup & Drop -->
+  <div class="mb-3">
+    <h6 class="text-secondary">Pickup & Drop</h6>
+    <div><strong>Pickup Address:</strong> {{ order.pickup_address or 'N/A' }}</div>
+    <div><strong>Pickup Name:</strong> {{ order.pickup_name or 'N/A' }}</div>
+    <div><strong>Pickup Mobile:</strong> {{ order.pickup_mobile or 'N/A' }}</div>
+  </div>
+
+  <!-- Rider -->
+  <div class="mb-3">
+    <h6 class="text-secondary">Rider Information</h6>
+    <div><strong>Delivery Zone:</strong> {{ order.dzone }}</div>
+    {% if order.rider_name %}
+      <div><strong>Rider Name:</strong> {{ order.rider_name }}</div>
+      <div><strong>Rider Contact:</strong> {{ order.rider_mobile }}</div>
+    {% else %}
+      <div class="text-muted">No rider assigned yet.</div>
+    {% endif %}
+  </div>
+</div>

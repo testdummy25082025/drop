@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Add Category</title>
+  <style>
+    body {
+      background-color: #f0f0f0;
+      font-family: sans-serif;
+      padding: 20px;
+    }
+
+    .white-frame {
+      background-color: white;
+      border-radius: 12px;
+      padding: 25px;
+      width: 350px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      margin: auto;
+    }
+
+    input[type="text"],
+    select {
+      border-radius: 3px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      width: 100%;
+      margin-bottom: 15px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    input[type="submit"] {
+      background-color: rgb(72, 98, 212);
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 3px;
+      padding: 10px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .flash-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+
+    .flash-message {
+      padding: 15px 20px;
+      border-radius: 5px;
+      color: white;
+      margin-bottom: 10px;
+      min-width: 250px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .flash-message.success {
+      background-color: #4CAF50;
+    }
+
+    .close-btn {
+      position: absolute;
+      right: 10px;
+      top: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash-message {{ category }}">
+            {{ message }}
+            <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="white-frame">
+    <h2>Add Category</h2>
+
+    <form method="POST" action="/add-category">
+      <label for="category_name">Category Name</label>
+      <input type="text" id="category_name" name="category_name" placeholder="Enter category name" required />
+
+      <label for="category_status">Category Status</label>
+      <select id="category_status" name="category_status" required>
+        <option value="1">Publish</option>
+        <option value="0">Unpublish</option>
+      </select>
+
+      <input type="submit" value="Add Category" />
+    </form>
+  </div>
+</body>
+</html>

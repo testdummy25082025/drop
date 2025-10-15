@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List Rider</title>
+</head>
+<body>
+    <div id="layout-wrapper">
+        {% include 'include/inside.html' %}
+        {% include 'include/sidebar.html' %}
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="mb-3">Delivery Boys</h4>
+                              <!-- Flash messages -->
+                              {% with messages = get_flashed_messages(with_categories=true) %}
+                              {% if messages %}
+                              <div class="flash-container">
+                                 {% for category, message in messages %}
+                                 <div class="flash-message {{ category }}">
+                                    {{ message }}
+                                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                                 </div>
+                                 {% endfor %}
+                              </div>
+                              {% endif %}
+                              {% endwith %}
+                              <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                                 <div>
+                                    <label>
+                                       Show
+                                       <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                          <option value="10">10</option>
+                                          <option value="25">25</option>
+                                          <option value="50">50</option>
+                                          <option value="100">100</option>
+                                       </select>
+                                       entries
+                                    </label>
+                                 </div>
+                                 <div>
+                                    <label>Search:
+                                    <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search categories...">
+                                    </label>
+                                 </div>
+                              </div>
+                              <!-- Add Button -->
+                              <div class="col-12">
+                                 <button type="submit" class="btn btn-primary mb-2">
+                                 <a href="/add-rider" class="text-white">Add</a>
+                                 </button>                                                                                         
+                              </div>
+
+                            <div class="table-responsive">
+                                <table class="table dt-responsive nowrap w-100" id="riderTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Sr No.</th>
+                                            <th>Name</th>
+                                            <th>Image</th>
+                                            <th>Mobile</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for row in riders %}
+                                        <tr>
+                                            <td>{{ loop.index }}</td>
+                                            <td>{{ row.title }}</td>
+                                            <td><img src="{{ row.rimg }}" width="60" /></td>
+                                            <td>{{ row.mobile }}</td>
+                                            <td>
+                                                <span class="badge {% if row.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                                                    {% if row.status == 1 %}Active{% else %}Inactive{% endif %}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('edit_rider', id=row.id) }}" class="btn btn-info btn-sm">Edit</a>
+                                            </td>                                            
+                                            <!-- <td>
+                                                <a href="{{ url_for('manage_cash', cid=row.id) }}" class="btn btn-info btn-sm">Manage Cash</a>
+                                                <a href="{{ url_for('cash_log', hid=row.id) }}" class="btn btn-secondary btn-sm">View Log</a>
+                                            </td> -->
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                                                                <!-- Script -->
+                                    <script>
+                                        let currentPage = 1;
+                                        let rowsPerPage = 10;
+
+                                        function filterTable() {
+                                            currentPage = 1; // reset page on search
+                                            renderTable();
+                                        }
+
+                                        function updateTable() {
+                                            rowsPerPage = parseInt(document.getElementById("entriesSelect").value);
+                                            currentPage = 1;
+                                            renderTable();
+                                        }
+
+                                        function renderTable() {
+                                            const input = document.getElementById("searchInput").value.toLowerCase();
+                                            const rows = Array.from(document.querySelectorAll("#productTable tbody tr"));
+                                            let filteredRows = rows.filter(row => row.textContent.toLowerCase().includes(input));
+
+                                            // Pagination
+                                            const start = (currentPage - 1) * rowsPerPage;
+                                            const end = start + rowsPerPage;
+
+                                            filteredRows.forEach((row, index) => {
+                                                row.style.display = (index >= start && index < end) ? "" : "none";
+                                            });
+
+                                            // Hide others
+                                            rows.filter(r => !filteredRows.includes(r)).forEach(r => r.style.display = "none");
+
+                                            // Update info + buttons
+                                            const info = document.getElementById("tableInfo");
+                                            if (filteredRows.length === 0) {
+                                                info.textContent = "No matching records found";
+                                            } else {
+                                                info.textContent = `Showing ${start + 1} to ${Math.min(end, filteredRows.length)} of ${filteredRows.length} entries`;
+                                            }
+
+                                            document.getElementById("prevBtn").disabled = currentPage === 1;
+                                            document.getElementById("nextBtn").disabled = end >= filteredRows.length;
+                                        }
+
+                                        function nextPage() {
+                                            currentPage++;
+                                            renderTable();
+                                        }
+
+                                        function prevPage() {
+                                            if (currentPage > 1) {
+                                                currentPage--;
+                                                renderTable();
+                                            }
+                                        }
+
+                                        window.onload = function () {
+                                            rowsPerPage = parseInt(document.getElementById("entriesSelect").value);
+                                            renderTable();
+                                        };
+                            </script>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include 'include/lundryfoot.html' %}
+    </div>
+</body>
+</html>

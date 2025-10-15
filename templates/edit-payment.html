@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+{% include 'include/head.html' %}
+<body>
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+                <h4>Edit Payment Gateway</h4>
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label>Payment Gateway Name</label>
+                        <input type="text" name="title" class="form-control" value="{{ payment.title }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Payment Gateway Subtitle</label>
+                        <textarea name="subtitle" class="form-control" required>{{ payment.subtitle }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Payment Gateway Status</label>
+                        <select name="status" class="form-control">
+                            <option value="1" {% if payment.status == 1 %}selected{% endif %}>Publish</option>
+                            <option value="0" {% if payment.status == 0 %}selected{% endif %}>Unpublish</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Show on Wallet</label>
+                        <select name="p_show" class="form-control">
+                            <option value="1" {% if payment.p_show == 1 %}selected{% endif %}>Publish</option>
+                            <option value="0" {% if payment.p_show == 0 %}selected{% endif %}>Unpublish</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Current Image</label><br>
+                        {% if payment.img %}
+                        <img src="data:image/png;base64,{{ payment.img }}" width="100">
+                        {% else %}
+                        <span>No image uploaded.</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Upload New Image(max 64KB)</label>
+                        <input type="file" name="img" accept="image/*" class="form-control">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% include 'include/lundryfoot.html' %}
+</body>
+</html>

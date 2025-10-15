@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+   <head>
+      {% include 'include/head.html' %}
+      <title>Pending Orders</title>
+   </head>
+   <body>
+      <div id="layout-wrapper">
+         {% include 'include/inside.html' %}
+         {% include 'include/sidebar.html' %}
+
+         <div class="main-content">
+            <div class="page-content">
+               <div class="container-fluid">
+                  <div class="row">
+                     <div class="col-lg-12">
+                        <div class="card">
+                           <div class="card-body">
+                              <table class="table table-bordered dt-responsive nowrap w-100">
+                                 <body>
+                                    <div class="card-title mb-4">
+                                      <p><strong>Edit Zones</strong></p>
+
+                                      <form method="POST" enctype="multipart/form-data">
+                                        <label class="card-title mb-4" for="zone_name">Zone Name</label>
+                                        <input type="text"
+                                          class="form-control" 
+                                          id="zone_name" 
+                                          name="zone_name" 
+                                          value="{{ zones.zone_name }}" 
+                                          placeholder="Enter Zone name" 
+                                          required 
+                                        />
+                                        <label class="card-title mb-4" for="coordinates">Coordinates</label>
+                                        <input type="text" class="form-control" id="coordinates" name="coordinates" placeholder="Enter Coordinates name" required />
+                                        <label class="card-title mb-4" for="zone_status">Zone Status</label>
+                                        <select class="form-control" id="zone_status" name="status" required>
+                                          <option value="1" {% if zones.status == 1 %}selected{% endif %}>Publish</option>
+                                          <option value="0" {% if zones.status == 0 %}selected{% endif %}>Unpublish</option>
+                                        </select>
+                                        <div class="col-lg-12">
+                                        <input type="submit" class="btn btn-primary mb-2" value="Update zone" />
+                                        </div>
+                                      </form>
+                                    </div>
+                                  </body>
+                              </table>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      {% include 'include/lundryfoot.html' %}
+   </body>
+</html>

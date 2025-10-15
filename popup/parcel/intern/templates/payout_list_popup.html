@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List Coupon</title>
+</head>
+<body>
+
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+              <h4 class="mb-3">payment </h4>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-container">
+                   {% for category, message in messages %}
+                   <div class="flash-message {{ category }}">
+                    {{ message }}
+                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                   </div>
+                  {% endfor %}
+                </div>
+               {% endif %}
+               {% endwith %}
+
+                                                            <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                                               <div>
+                                                <label>
+                                                 Show
+                                                  <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                                   <option value="10">10</option>
+                                                   <option value="25">25</option>
+                                                   <option value="50">50</option>
+                                                   <option value="100">100</option>
+                                                  </select>
+                                                  entries
+                                                </label>
+                                               </div>
+                                             <div>
+                                    <label>Search:
+                                    <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search categories...">
+                                    </label>
+                                 </div>
+                              </div>
+
+
+
+                              
+
+               
+
+               <!-- Add Coupon Button -->
+               <button class="btn btn-sm btn-primary text-white mb-3" data-bs-toggle="modal" data-bs-target="#addCouponModal">
+                   <i data-feather="plus"></i> Add payout 
+               </button>
+
+               <!-- Add Coupon Modal (single) -->
+               <div class="modal fade" id="addCouponModal" tabindex="-1" aria-labelledby="addCoupon" aria-hidden="true">
+                   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                       <div class="modal-content custom-modal-border">
+
+                           <div class="modal-header">
+                               <h5 class="modal-title" id="addCoupon">Add </h5>
+                               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                           </div>
+
+                           <div class="modal-body">
+                        {% if payout_detail %}
+                        <!-- Payout Form -->
+                        <form class="form" method="post" enctype="multipart/form-data">
+                            <div class="form-group">
+                                <label>PayOut By?</label>
+                                <select name="pby" class="form-select" required>
+                                    <option value="">Select a Method</option>
+                                    <option value="upi" {% if payout_detail.type == 'upi' %}selected{% endif %}>UPI</option>
+                                    <option value="bank" {% if payout_detail.type == 'bank' %}selected{% endif %}>BANK</option>
+                                    <option value="paypal" {% if payout_detail.type == 'paypal' %}selected{% endif %}>PAYPAL</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>PayOut Image?</label>
+                                <input type="hidden" name="request_id" value="{{ payout_detail.id }}">
+                                <input type="file" name="p_proof" class="form-control" required>
+                            </div>
+
+                            <button name="mark_com" class="btn btn-primary">Complete Payout <i class="fas fa-receipt"></i></button>
+                        </form>
+
+                        {% else %}
+                        <!-- Payout Table -->
+                        <table id="datatable" class="table dt-responsive nowrap w-100">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Request Id</th>
+                                <th>Amount</th>
+                                <th>Delivery Boy Name</th>
+                                <th>Payment Receive Details</th>
+                                <th>Payment Prefer Method</th>
+                                <th>Delivery Boy Mobile</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for row in payout_settings %}
+                            {% set rider = riders[row.id] %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ row.rid }}</td>
+                                <td>{{ row.amt }} {{ settings }}</td>
+                                <td>{{ rider.title }}</td>
+                                <td>
+                                    {% if row.type == 'upi' %}
+                                        {{ rider.upi_id }}
+                                    {% elif row.type == 'paypal' %}
+                                        {{ rider.paypal_id }}
+                                    {% else %}
+                                        Bank Name: {{ rider.bank_name }}<br>
+                                        A/C No: {{ rider.acc_number }}<br>
+                                        A/C Name: {{ rider.receipt_name }}<br>
+                                        IFSC CODE: {{ rider.ifsc }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ row.type|capitalize }}</td>
+                                <td>{{ rider.mobile }}</td>
+                                <td>{{ row.status|capitalize }}</td>
+                                <td>
+                                    {% if row.status == 'pending' %}
+                                    <a href="?payout={{ row.id }}">
+                                        <button class="btn shadow-z-2 btn-danger gradient-pomegranate">Make A Payout</button>
+                                    </a>
+                                    {% else %}
+                                    <p>{{ row.status|capitalize }}</p>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                        {% endif %}
+                           </div>
+                       </div>
+                   </div>
+               </div>
+
+               <!-- Coupons Table -->
+               <div class="table-responsive">
+                   <table class="table table-bordered" id="categoryTable">
+                       <thead>
+                           <tr>
+                               <th class="text-center">Sr No.</th>
+                                <th>Payment Gateway Name</th>
+                                <th>Payment Gateway Subtitle</th>
+                                <th>Payment Gateway Image</th>
+                                <th>Payment Gateway Status</th>
+                                <th>Show On Wallet?</th>
+                                <th>Action</th>
+                           </tr>
+                       </thead>
+                                    <tbody>
+                                    {% for row in payments %}
+                                    <tr>
+                                        <td class="text-center">{{ loop.index }}</td>
+                                        <td>{{ row.title }}</td>
+                                        <td>{{ row.subtitle }}</td>
+
+                                        <td class="align-middle">
+                                        {% if row.img %}
+                                        <img src="data:image/png;base64,{{ row.img }}" width="60" height="60" />
+                                        {% else %}
+                                        <span>No Image</span>
+                                        {% endif %}
+                                        </td>
+
+                                        <td>
+                                        {% if row.status == 1 %}
+                                        <span class="badge rounded-pill bg-success font-size-12">Publish</span>
+                                        {% else %}
+                                        <span class="badge rounded-pill bg-danger font-size-12">Unpublish</span>
+                                        {% endif %}
+                                        </td>
+
+                                        <td>
+                                        {% if row.p_show == 1 %}
+                                        <span class="badge rounded-pill bg-success font-size-12">Publish</span>
+                                        {% else %}
+                                        <span class="badge rounded-pill bg-danger font-size-12">Unpublish</span>
+                                        {% endif %}
+                                        </td>
+                                        <td>
+                                            <button 
+                                           class="btn btn-sm btn-primary" 
+                                           data-bs-toggle="modal" 
+                                           data-bs-target="#editCouponModal{{ row.id }}">
+                                           Edit
+                                       </button>
+                                        </td>
+                                    </tr>
+
+
+                                   <div class="modal fade" id="editCouponModal{{ row.id  }}" tabindex="-1" aria-labelledby="editCouponLabel{{ row.id  }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                       <div class="modal-content">
+                                           <div class="modal-header">
+                                               <h5 class="modal-title" id="editCouponLabel{{ row.id  }}">Edit Coupon</h5>
+                                               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                           </div>
+                                           <div class="modal-body">
+                                            <form method="POST" enctype="multipart/form-data">
+                                             <div class="mb-3">
+                                                <label>Payment Gateway Name</label>
+                                                <input type="text" name="title" class="form-select" value="{{ payment.title }}" required>
+                                             </div>
+
+                                            <div class="mb-3">
+                                               <label>Payment Gateway Subtitle</label>
+                                               <textarea name="subtitle" class="form-select" required>{{ payment.subtitle }}</textarea>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label>Payment Gateway Status</label>
+                                                <select name="status" class="form-select">
+                                                  <option value="1" {% if payment.status == 1 %}selected{% endif %}>Publish</option>
+                                                  <option value="0" {% if payment.status == 0 %}selected{% endif %}>Unpublish</option>
+                                                </select>
+                                            </div>
+
+                                           <div class="mb-3">
+                                               <label>Show on Wallet</label>
+                                               <select name="p_show" class="form-select">
+                                                  <option value="1" {% if payment.p_show == 1 %}selected{% endif %}>Publish</option>
+                                                  <option value="0" {% if payment.p_show == 0 %}selected{% endif %}>Unpublish</option>
+                                               </select>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                  <label>Current Image</label><br>
+                                                   {% if payment.img %}
+                                                       <img src="data:image/png;base64,{{ payment.img }}" width="100">
+                                                    {% else %}
+                                                       <span>No image uploaded.</span>
+                                                    {% endif %}
+                                            </div>
+
+                                            <div class="mb-3">
+                                                  <label>Upload New Image(max 64KB)</label>
+                                                  <input type="file" name="img" accept="image/*" class="form-control">
+                                            </div>
+
+                                            <button type="submit" class="btn btn-primary">Update</button>
+                                        </form>
+                                            
+                                       </div>
+                                   </div>
+                               </div>
+
+                            {% endfor %}
+                        </tbody>
+
+                   </table>
+               </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'include/lundryfoot.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+
+
+
+
+
+
+
+

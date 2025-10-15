@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List Rider</title>
+</head>
+<body>
+    <div id="layout-wrapper">
+        {% include 'include/inside.html' %}
+        {% include 'include/sidebar.html' %}
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="card">
+                        <div class="card-body">
+                            <h4 class="mb-3">Delivery Boys</h4>
+                            <div class="table-responsive">
+                                <table class="table dt-responsive nowrap w-100" id="riderTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Sr No.</th>
+                                            <th>Delivery Boy Name</th>
+                                            <th>Delivery Boy Image</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for row in riders %}
+                                        <tr>
+                                            <td>{{ loop.index }}</td>
+                                            <td>{{ row.title }}</td>
+                                            <td><img src="{{ row.rimg }}" width="60" /></td>
+                                            <td>
+                                                <span class="badge {% if row.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                                                    {% if row.status == 1 %}Active{% else %}Inactive{% endif %}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <a href="{{ url_for('manage_cash', cid=row.id) }}" class="btn btn-info btn-sm">Manage Cash</a>
+                                                <a href="{{ url_for('cash_log', hid=row.id) }}" class="btn btn-secondary btn-sm">View Log</a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include 'include/lundryfoot.html' %}
+    </div>
+</body>
+</html>

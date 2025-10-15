@@ -1,0 +1,238 @@
+<div class="vertical-menu">
+    <div data-simplebar class="h-100">
+        <!-- Sidebar menu -->
+        <div id="sidebar-menu">
+          <div class="card overflow-visible">
+            <ul class="metismenu list-unstyled" id="side-menu">
+
+                <!-- Analytics -->
+                <li><a class="menu-title">Analytics</a></li>
+                <li><a href="{{ url_for('dashboard') }}" class="waves-effect"><i class="fa fa-home"></i> Dashboard</a></li>
+                <!-- Truck/Load Section -->
+                    <li class="sidebar-item">
+                        <a  href="#truck" aria-expanded="false" aria-controls="truck">
+                            <i class="fas fa-truck-loading"></i> Truck/Load </i>
+                        </a>
+                        <ul class="sub-menu" id="truck">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#truckorder" aria-expanded="false" aria-controls="truckorder">
+                                    <i class="fas fa-truck-moving"></i>Truck Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'order' in request.path %} show{% endif %}" id="truckorder">
+                                    <li><a href="/pending-order" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                                    <li><a href="/process-order" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-order" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-order" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-order" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            <li>
+                                <a href="/list-category">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                            </li>                                
+                            </li>
+
+                            <!-- Category Truck/load -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#truckCategory" aria-expanded="false" aria-controls="truckCategory">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'truckCategory' in request.path %}show{% endif %}" id="truckCategory">
+                                    <li><a href="/add-category" class="waves-effect">Add Category</a></li>
+                                    <li><a href="/list-category" class="waves-effect">List Category</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li> -->
+                     <!-- Category Truck/load -->
+
+                        </ul>
+                    </li>
+                    <!-- Packer & Movers Section -->
+                    <li class="sidebar-item">
+                        <a href="#packer" aria-expanded="false" aria-controls="packer">
+                            <i class="fas fa-truck-moving"></i> Packer & Movers </i>
+                        </a>
+                        <ul class="sub-menu" id="packer">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerorder" aria-expanded="false" aria-controls="packerOrder">
+                                    <i class="fas fa-truck-moving"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="packerorder">
+                                    <!-- Orders under Packer & Movers -->
+                                    <li><a href="/pending-packer-movers" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                                    <li><a href="/process-packer-movers" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-packer-movers" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-packer-movers" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-packer-movers" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+
+                            <!-- Category under Packer & Movers -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerCategory" aria-expanded="false" aria-controls="packerCategory">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerCategory' in request.path %}show{% endif %}" id="packerCategory">
+                                    <li><a href="/add-packer-category" class="waves-effect">Add Category</a></li>
+                                    <li><a href="/list-packer-category" class="waves-effect">List Category</a></li>
+                                </ul>
+                            </li> -->
+
+                            <!-- Category under Packer & Movers -->
+                            <li>
+                                <a href="/list-packer-category">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                            </li>                            
+
+
+                            <!-- Sub Category under Packer & Movers -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerSubCategory" aria-expanded="false" aria-controls="packerSubCategory">
+                                    <i class="fa fa-list"></i> Sub Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerSubCategory' in request.path %}show{% endif %}" id="packerSubCategory">
+                                    <li><a href="/add-sub-category" class="waves-effect">Add Sub Category</a></li>
+                                    <li><a href="/list-sub-category" class="waves-effect">List Sub Category</a></li>
+                                </ul>
+                            </li> -->
+
+                            <!-- Sub Category under Packer & Movers -->
+                            <li>
+                                <a href="/list-sub-category">
+                                    <i class="fa fa-list"></i> Sub Category
+                                </a>
+                            </li> 
+                            
+                            
+                             <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerProduct" aria-expanded="false" aria-controls="packerProduct">
+                                    <i class="fa fa-list"></i> Product
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerProduct' in request.path %}show{% endif %}" id="packerProduct">
+                                    <li><a href="/add-product" class="waves-effect">Add Product</a></li>
+                                    <li><a href="/list-product" class="waves-effect">List Product</a></li>
+                                </ul>
+                            </li> -->
+                            <!-- Product under Packer & Movers -->
+                            <li>
+                                <a href="/list-product">
+                                    <i class="fa fa-list"></i> Product
+                                </a>
+                            </li> 
+
+                        </ul>
+                    </li>
+                    <!-- Parcel Section -->
+
+                    <li class="sidebar-item">
+                        <a href="#parcel" aria-expanded="false" aria-controls="parcel">
+                            <i class="fas fa-box-open"></i> Parcel</i>
+                        </a>
+                        <ul class="sub-menu" id="parcel">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#parcelorder" aria-expanded="false" aria-controls="parcelOrder">
+                                    <i class=""></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="parcelorder">
+                                    <!-- Orders under Parcel -->
+                                    <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+                    <!-- <li class="sidebar-item">
+                        <a class="sidebar-link has-arrow" data-bs-toggle="collapse" href="#parcel" aria-expanded="false" aria-controls="parcel">
+                            <i class="fas fa-box-open"></i> Parcel</i>
+                        </a>
+                        <ul class="sub-menu-collapse collapse {% if 'parcelorder' in request.path %}show{% endif %}" id="parcel">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#parcelorder" aria-expanded="false" aria-controls="parcelOrder">
+                                    <i class=""></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="parcelorder">
+                                    Orders under Parcel
+                                    <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li> -->
+                
+                <!-- Delivery Zone -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone</li>
+                <li><a href="/add-delivery-zone" class="waves-effect"><i class="fa fa-motorcycle"></i> Add Delivery Zone</a></li>
+                <li><a href="/list-delivery-zone" class="waves-effect"><i class="fa fa-motorcycle"></i> List Delivery Zone</a></li> -->
+
+
+                <li>
+                    <a href="/list-delivery-zone">
+                        <i class="fa fa-motorcycle"></i> Delivery Zone
+                    </a>
+                </li>                
+                <!-- Zone Manager -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone Manager</li>
+                <li><a href="add_manager" class="waves-effect"><i class="fa fa-users"></i> Add Zone Manager</a></li>
+                <li><a href="list_manager" class="waves-effect"><i class="fa fa-users"></i> List Zone Manager</a></li> -->
+
+                <!-- Banner -->
+                <!-- <li class="menu-title" key="t-menu">Banner</li>
+                <li><a href="add_banner.php" class="waves-effect"><i class="fa fa-image"></i> Add Banner</a></li>
+                <li><a href="list_banner.php" class="waves-effect"><i class="fa fa-image"></i> List Banner</a></li> -->
+
+                <!-- Offer -->
+                <!-- <li class="menu-title" key="t-menu">Offer</li>
+                <li><a href="add_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> Add Coupon</a></li>
+                <li><a href="list_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> List Coupon</a></li> -->
+
+                <!-- Country Code -->
+                <!-- <li class="menu-title" key="t-menu">Country Code</li>
+                <li><a href="add_code.php" class="waves-effect"><i class="fa fa-flag"></i> Add Country Code</a></li>
+                <li><a href="list_code.php" class="waves-effect"><i class="fa fa-flag"></i> List Country Code</a></li> -->
+
+                <!-- Pages -->
+                <!-- <li class="menu-title" key="t-menu">Page</li>
+                <li><a href="add_page.php" class="waves-effect"><i class="fa fa-plus"></i> Add Page</a></li>
+                <li><a href="list_page.php" class="waves-effect"><i class="fa fa-plus"></i> List Page</a></li> -->
+
+                <!-- Vehicle Type -->
+                <!-- <li class="menu-title" key="t-menu">Vehicle Type</li>
+                <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Vehicle</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_vehi.php">Add Vehicle Type</a></li>
+                        <li><a href="list_vehi.php">List Vehicle Type</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Delivery Boy -->
+                <!-- <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Delivery Boy</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_rider.php">Add Delivery Boy</a></li>
+                        <li><a href="list_rider.php">List Delivery Boy</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Payment & User -->
+                <!-- <li class="menu-title" key="t-menu">Payment & User</li>
+                <li><a href="paymentlist.php" class="waves-effect"><i class="fas fa-bullseye"></i> Payment List</a></li>
+                <li><a href="userlist.php" class="waves-effect"><i class="fas fa-users"></i> User List</a></li> -->
+
+                <!-- Payout -->
+                <!-- <li class="menu-title" key="t-menu">Payout Delivery Boy</li>
+                <li><a href="payoutlist.php" class="waves-effect"><i class="fas fa-money-bill-wave"></i> Payout List</a></li> -->
+
+            </ul>
+        </div>
+       </div>
+    </div>
+</div>

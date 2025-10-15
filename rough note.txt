@@ -1,0 +1,3373 @@
+@app.route('/', methods=['GET', 'POST'])
+def index():
+    if request.method == 'POST':
+        user_id = request.form['user_id']
+        phone = request.form['phone']
+        address = request.form['address']
+
+        cur = mysql.connection.cursor()
+        cur.execute("INSERT INTO full_details (user_id, phone, address) VALUES (%s, %s, %s)", (user_id, phone, address))
+        mysql.connection.commit()
+        cur.close()
+        return redirect('/')
+
+    # Get users for dropdown
+    cur = mysql.connection.cursor()
+    cur.execute("SELECT id, name FROM user")
+    users = cur.fetchall()
+    cur.close()
+    return render_template('form.html', users=users)
+
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Details Form</title>
+</head>
+<body>
+    <h2>Enter User Details</h2>
+    <form method="POST">
+        <label for="user_id">User Name:</label>
+        <select name="user_id" required>
+            {% for user in users %}
+                <option value="{{ user[0] }}">{{ user[1] }}</option>
+            {% endfor %}
+        </select><br><br>
+
+        <label for="phone">Phone:</label>
+        <input type="text" name="phone" required><br><br>
+
+        <label for="address">Address:</label>
+        <input type="text" name="address"><br><br>
+
+        <input type="submit" value="Save">
+    </form>
+</body>
+</html>
+
+
+
+
+
+
+<form method="POST" action="/add-sub-category">
+    <label for="category_id">Select Category</label>
+    <select class="form-control" id="category_id" name="category_id" required>
+        <option value="">Select Category</option>
+        {% for category in all_title %}
+            <option value="{{ category[0] }}">{{ category[1] }}</option>
+        {% endfor %}
+    </select>
+
+    <br>
+
+    <label for="sub_category_name">Sub Category Name</label>
+    <input type="text" class="form-control" id="sub_category_name" name="sub_category_name" required>
+
+    <br>
+
+    <label for="sub_category_status">Status</label>
+    <select class="form-control" id="sub_category_status" name="sub_category_status" required>
+        <option value="1">Publish</option>
+        <option value="0">Unpublish</option>
+    </select>
+
+    <br>
+
+    <input type="submit" class="btn btn-primary" value="Add Sub Category">
+</form>
+
+
+
+@app.route('/add-sub-category', methods=['GET', 'POST'])
+def add_sub_category():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    if request.method == 'POST':
+        category_id = request.form.get('category_id')
+        sub_category_name = request.form.get('sub_category_name')
+        sub_category_status = int(request.form.get('sub_category_status', '0'))
+
+        cursor.execute("""
+            INSERT INTO tbl_subcat (title, status, parent_id)
+            VALUES (%s, %s, %s)
+        """, (sub_category_name, sub_category_status, category_id))
+        conn.commit()
+        flash('Sub-category added successfully!', 'success')
+
+    # Fetch categories for the dropdown (id and title)
+    cursor.execute("SELECT id, title FROM tbl_pcat WHERE status = 1")
+    all_titles = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    return render_template('add_subcategrory.html', all_title=all_titles)
+
+
+@app.route('/add_subcat', methods=['GET', 'POST'])
+@app.route('/edit_subcat/<int:id>', methods=['GET', 'POST'])
+def add_or_edit_subcat(id=None):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        cat_id = request.form['cat_id']
+        cname = request.form['cname']
+        status = request.form['status']
+
+        if id:  # Editing existing record
+            cursor.execute("""
+                UPDATE tbl_subcat
+                SET title = %s, status = %s, cat_id = %s
+                WHERE id = %s
+            """, (cname, status, cat_id, id))
+            conn.commit()
+            flash('Sub Category Updated Successfully!', 'success')
+            return redirect(url_for('list_subcat'))
+
+        else:  # Adding new record
+            cursor.execute("""
+                INSERT INTO tbl_subcat (title, status, cat_id)
+                VALUES (%s, %s, %s)
+            """, (cname, status, cat_id))
+            conn.commit()
+            flash('Sub Category Added Successfully!', 'success')
+            return redirect(url_for('list_subcat'))
+
+    categories = cursor.execute("SELECT * FROM tbl_pcat").fetchall()
+    
+    if id:
+        subcat_data = cursor.execute("SELECT * FROM tbl_subcat WHERE id = %s", (id,)).fetchone()
+        return render_template('index.html', categories=categories, subcat_data=subcat_data, edit=True)
+    
+    return render_template('index.html', categories=categories)
+
+@app.route('/list_subcat')
+def list_subcat():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    subcats = cursor.execute("SELECT * FROM tbl_subcat").fetchall()
+    return render_template('list_subcat.html', subcats=subcats)
+
+if __name__ == '__main__':
+    app.run(debug=True)
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+
+<body>
+    <div id="layout-wrapper">
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h4 class="card-title mb-4">{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</h4>
+                                    <form method="POST" enctype="multipart/form-data">
+                                        <div class="form-group">
+                                            <label>Select Category</label>
+                                            <select class="form-control" name="cat_id" required>
+                                                <option value="" disabled {% if not categories %} selected {% endif %}>Select Category</option>
+                                                {% for category in categories %}
+                                                    <option value="{{ category.id }}" {% if subcat_data and subcat_data.cat_id == category.id %} selected {% endif %}>
+                                                        {{ category.title }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Sub Category Name</label>
+                                            <input type="text" class="form-control" placeholder="Enter Sub Category Name" name="cname" 
+                                                   value="{{ subcat_data.title if subcat_data else '' }}" required>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Sub Category Status</label>
+                                            <select name="status" class="form-control" required>
+                                                <option value="1" {% if subcat_data and subcat_data.status == 1 %} selected {% endif %}>Publish</option>
+                                                <option value="0" {% if subcat_data and subcat_data.status == 0 %} selected {% endif %}>UnPublish</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <button type="submit" class="btn btn-primary mb-2">
+                                                {% if edit %} Update Sub Category {% else %} Add Sub Category {% endif %}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/izi-toast@1.4.0/dist/js/iziToast.min.js"></script>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <script>
+                iziToast.success({
+                    title: '{{ category }}',
+                    message: '{{ message }}',
+                    position: 'topRight'
+                });
+            </script>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+</body>
+
+</html>
+
+
+
+
+
+<!-- <!doctype html>
+<html lang="en">
+   <head>
+      {% include 'include/head.html' %}
+      <title>Pending Orders</title>
+   </head>
+   <body>
+      <div id="layout-wrapper">
+         {% include 'include/inside.html' %}
+         {% include 'include/sidebar.html' %}
+         
+         <div class="main-content">
+            <div class="page-content">
+               <div class="container-fluid">
+                  <div class="row">
+                     <div class="col-lg-12">
+                        <div class="card">
+                           <div class="card-body">
+                           <table class="table table-bordered dt-responsive nowrap w-100">
+                                <div class="card-body">
+                                    <h4 class="card-title mb-4">{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</h4>
+                                    <form method="POST" enctype="multipart/form-data">
+                                        <div class="form-group">
+                                            <label>Select Category</label>
+                                            <select class="form-control" name="cat_id" required>
+                                                <option value="" disabled {% if not categories %} selected {% endif %}>Select Category</option>
+                                                {% for category in categories %}
+                                                    <option value="{{ category.id }}" {% if subcat_data and subcat_data.cat_id = category.id %} selected {% endif %}>
+                                                        {{ category.title }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Sub Category Name</label>
+                                            <input type="text" class="form-control" placeholder="Enter Sub Category Name" name="sub_category_name" 
+                                                   value="{{ subcat_data.title if subcat_data else '' }}" required>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Sub Category Status</label>
+                                            <select name="status" class="form-control" required>
+                                                <option value="1" {% if subcat_data and subcat_data.status == 1 %} selected {% endif %}>Publish</option>
+                                                <option value="0" {% if subcat_data and subcat_data.status == 0 %} selected {% endif %}>UnPublish</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="col-12">
+                                            <button type="submit" class="btn btn-primary mb-2">
+                                                {% if edit %} Update Sub Category {% else %} Add Sub Category {% endif %}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      {% include 'include/lundryfoot.html' %}
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+   </body>
+</html>
+ -->
+
+
+
+ <!-- <!doctype html>
+<html lang="en">
+   <head>
+      {% include 'include/head.html' %}
+      <title>{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</title>
+   </head>
+   <body>
+      <div id="layout-wrapper">
+         {% include 'include/inside.html' %}
+         {% include 'include/sidebar.html' %}
+         
+         <div class="main-content">
+            <div class="page-content">
+               <div class="container-fluid">
+                  <div class="row">
+                     <div class="col-lg-12">
+                        <div class="card">
+                           <div class="card-body">
+                               <h4 class="card-title mb-4">{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</h4>
+                               <form method="POST" enctype="multipart/form-data">
+                                   <div class="form-group">
+                                       <label>Select Category</label>
+                                       <select class="form-control" name="cat_id" required>
+                                           <option value="" disabled {% if not categories %} selected {% endif %}>Select Category</option>
+                                           {% for category in categories %}
+                                               <option value="{{ category.id }}" {% if subcat_data and subcat_data.cat_id == category.id %} selected {% endif %}>
+                                                   {{ category.title }}
+                                               </option>
+                                           {% endfor %}
+                                       </select>
+                                   </div>
+
+                                   <div class="form-group">
+                                       <label>Sub Category Name</label>
+                                       <input type="text" class="form-control" placeholder="Enter Sub Category Name" name="sub_category_name" 
+                                              value="{{ subcat_data.title if subcat_data else '' }}" required>
+                                   </div>
+
+                                   <div class="form-group">
+                                       <label>Sub Category Status</label>
+                                       <select name="status" class="form-control" required>
+                                           <option value="1" {% if subcat_data and subcat_data.status == 1 %} selected {% endif %}>Publish</option>
+                                           <option value="0" {% if subcat_data and subcat_data.status == 0 %} selected {% endif %}>UnPublish</option>
+                                       </select>
+                                   </div>
+
+                                   <div class="col-12">
+                                       <button type="submit" class="btn btn-primary mb-2">
+                                           {% if edit %} Update Sub Category {% else %} Add Sub Category {% endif %}
+                                       </button>
+                                   </div>
+                               </form>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      {% include 'include/lundryfoot.html' %}
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+   </body>
+</html> -->
+
+
+<!doctype html>
+<html lang="en">
+   <head>
+      {% include 'include/head.html' %}
+      <title>{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</title>
+   </head>
+   <body>
+      <div id="layout-wrapper">
+         {% include 'include/inside.html' %}
+         {% include 'include/sidebar.html' %}
+         
+         <div class="main-content">
+            <div class="page-content">
+               <div class="container-fluid">
+                  <div class="row">
+                     <div class="col-lg-12">
+                        <div class="card">
+                           <div class="card-body">
+                               <h4 class="card-title mb-4">{% if edit %} Edit Sub Category {% else %} Add Sub Category {% endif %}</h4>
+                               <form method="POST" enctype="multipart/form-data">
+                                   <div class="form-group">
+                                       <label>Select Category</label>
+                                       <select class="form-control" name="cat_id" required>
+                                           <option value="" disabled selected>Select Category</option>
+                                           {% for category in categories %}
+                                               <option value="{{ category.id }}">
+                                                   {{ category.title }}
+                                               </option>
+                                           {% endfor %}
+                                       </select>
+                                   </div>
+
+                                   <div class="form-group">
+                                       <label>Sub Category Name</label>
+                                       <input type="text" class="form-control" placeholder="Enter Sub Category Name" name="sub_category_name" required>
+                                   </div>
+
+                                   <div class="form-group">
+                                       <label>Sub Category Status</label>
+                                       <select name="status" class="form-control" required>
+                                           <option value="1">Publish</option>
+                                           <option value="0">UnPublish</option>
+                                       </select>
+                                   </div>
+
+                                   <div class="col-12">
+                                       <button type="submit" class="btn btn-primary mb-2">
+                                           {% if edit %} Update Sub Category {% else %} Add Sub Category {% endif %}
+                                       </button>
+                                   </div>
+                               </form>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      {% include 'include/lundryfoot.html' %}
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+   </body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="vertical-menu">
+    <div data-simplebar class="h-100">
+        <!-- Sidebar menu -->
+        <div id="sidebar-menu">
+          <div class="card overflow-visible">
+            <ul class="metismenu list-unstyled" id="side-menu">
+
+                <!-- Analytics -->
+                <li class="menu-title">Analytics</li>
+                <li><a href="{{ url_for('dashboard') }}" class="waves-effect"><i class="fa fa-home"></i> Dashboard</a></li>
+                
+                <li class="menu-title" key="t-menu">Category</li>
+                <li><a href="/add-category" class="waves-effect"><i class="fa fa-list"></i> Add Category</a></li>
+                <li><a href="/list-category" class="waves-effect"><i class="fa fa-list"></i> List Category</a></li>
+
+                <!-- Order Section -->
+                <li class="menu-title" key="t-menu">Truck/Load</li>
+                <li><a href="/pending-order" key="t-add_rider" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                <li><a href="/process-order" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                <li><a href="/onroute-order" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                <li><a href="/completed-order" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                <li><a href="/cancel-order" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                
+                <!-- Packer & Movers catergory Section -->
+                 
+                <li class="menu-title" key="t-menu" ><i class="fas fa-truck-moving"></i> PACKER & MOVERS</li>
+                <li class="menu-title" class="sub-menu"> Category</li>
+                <li><a href="/add-packer-category" class="waves-effect"><i class="fa fa-list"></i> Add Packer & Movers Category</a></li>
+                <li><a href="/list-packer-categrory" class="waves-effect"><i class="fa fa-list"></i> List Packer & Movers Category</a></li>  
+                
+                <!-- Packer & Movers sub catergory Section -->
+                <li class="menu-title" class="sub-menu"> Sub Category</li>
+                <li><a href="/add-sub-category" class="waves-effect"><i class="fa fa-list"></i> Add Packer & Movers sub Category</a></li>
+                <li><a href="/list-sub-category" class="waves-effect"><i class="fa fa-list"></i> List Packer & Movers sub Category</a></li>                   
+                
+                <li class="menu-title"><i class="fas fa-truck-moving"></i>PACKER & MOVERS Orders</li>
+                <li><a href="/pending-packer-movers" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                <li><a href="/process-packer-movers" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                <li><a href="/onroute-packer-movers" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                <li><a href="/completed-packer-movers" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                <li><a href="/cancel-packer-movers" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+
+                <!-- <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-list"></i> Sub Category</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_subcat.php">Add Sub Category</a></li>
+                        <li><a href="list_subcat.php">List Sub Category</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-list"></i> Product</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_product.php">Add Product</a></li>
+                        <li><a href="list_product.php">List Product</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Order Flow Section -->
+                <li class="menu-title" key="t-menu"><i class="fas fa-box-open"></i>  Parcel Orders </li>
+                <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                
+                <!-- Delivery Zone -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone</li>
+                <li><a href="add_zone.php" class="waves-effect"><i class="fa fa-motorcycle"></i> Add Delivery Zone</a></li>
+                <li><a href="list_zone.php" class="waves-effect"><i class="fa fa-motorcycle"></i> List Delivery Zone</a></li> -->
+
+                <!-- Zone Manager -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone Manager</li>
+                <li><a href="add_manager.php" class="waves-effect"><i class="fa fa-users"></i> Add Zone Manager</a></li>
+                <li><a href="list_manager.php" class="waves-effect"><i class="fa fa-users"></i> List Zone Manager</a></li> -->
+
+                <!-- Banner -->
+                <!-- <li class="menu-title" key="t-menu">Banner</li>
+                <li><a href="add_banner.php" class="waves-effect"><i class="fa fa-image"></i> Add Banner</a></li>
+                <li><a href="list_banner.php" class="waves-effect"><i class="fa fa-image"></i> List Banner</a></li> -->
+
+                <!-- Offer -->
+                <!-- <li class="menu-title" key="t-menu">Offer</li>
+                <li><a href="add_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> Add Coupon</a></li>
+                <li><a href="list_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> List Coupon</a></li> -->
+
+                <!-- Country Code -->
+                <!-- <li class="menu-title" key="t-menu">Country Code</li>
+                <li><a href="add_code.php" class="waves-effect"><i class="fa fa-flag"></i> Add Country Code</a></li>
+                <li><a href="list_code.php" class="waves-effect"><i class="fa fa-flag"></i> List Country Code</a></li> -->
+
+                <!-- Pages -->
+                <!-- <li class="menu-title" key="t-menu">Page</li>
+                <li><a href="add_page.php" class="waves-effect"><i class="fa fa-plus"></i> Add Page</a></li>
+                <li><a href="list_page.php" class="waves-effect"><i class="fa fa-plus"></i> List Page</a></li> -->
+
+                <!-- Vehicle Type -->
+                <!-- <li class="menu-title" key="t-menu">Vehicle Type</li>
+                <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Vehicle</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_vehi.php">Add Vehicle Type</a></li>
+                        <li><a href="list_vehi.php">List Vehicle Type</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Delivery Boy -->
+                <!-- <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Delivery Boy</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_rider.php">Add Delivery Boy</a></li>
+                        <li><a href="list_rider.php">List Delivery Boy</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Payment & User -->
+                <!-- <li class="menu-title" key="t-menu">Payment & User</li>
+                <li><a href="paymentlist.php" class="waves-effect"><i class="fas fa-bullseye"></i> Payment List</a></li>
+                <li><a href="userlist.php" class="waves-effect"><i class="fas fa-users"></i> User List</a></li> -->
+
+                <!-- Payout -->
+                <!-- <li class="menu-title" key="t-menu">Payout Delivery Boy</li>
+                <li><a href="payoutlist.php" class="waves-effect"><i class="fas fa-money-bill-wave"></i> Payout List</a></li> -->
+
+            </ul>
+        </div>
+       </div>
+    </div>
+</div>
+
+
+
+
+                <li class="sidebar-item">
+                <a href="#" class="sidebar-link has-dropdown collapsed" data-bs-toggle="collapse" data-bs-target="#truck" aria-expanded="false" aria-controls="truck">
+                    <i class="fas fa-truck-loading container-fluid has-arrow waves-effect toggle-btn"></i> <span>TRUCK/LOAD </span>
+                 </a>
+                <ul id="truck" class="sub-menu" >
+                    <li><a href="/pending-order" class="waves-effect" class="sidebar-link"><i class="fas fa-clock"></i> Pending</a></li>
+                    <li><a href="/process-order" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                    <li><a href="/onroute-order" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                    <li><a href="/completed-order" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                    <li><a href="/cancel-order" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                </ul>
+                </li>
+
+
+what is issue in it and explain 
+
+ChatGPT said:
+Your HTML snippet is mostly functional, but there are some issues and improvements you should consider. Let's break it down:
+
+✅ Summary of the Code
+You have a <li> sidebar item for a dropdown menu labeled "TRUCK/LOAD" with sub-items (Pending, Processing, etc.). The main link toggles the visibility of the sub-menu using Bootstrap's collapse functionality.
+
+❌ Issues
+Duplicate class attributes on <a> tag:
+
+html
+Copy
+Edit
+<a href="/pending-order" class="waves-effect" class="sidebar-link">
+⚠️ Problem: Multiple class attributes on a single tag is invalid HTML.
+
+✅ Fix: Merge the classes into one:
+
+html
+Copy
+Edit
+<a href="/pending-order" class="waves-effect sidebar-link">
+Bootstrap Collapse doesn't target sub-menu properly unless structure is correct:
+Bootstrap's collapse functionality expects a specific structure for expanding/collapsing. While your current code might work, ensure the submenu has collapse and the ID matches the data-bs-target:
+
+✅ Fix:
+
+html
+Copy
+Edit
+<ul id="truck" class="sub-menu collapse">
+Unnecessary or confusing use of classes:
+
+html
+Copy
+Edit
+<i class="fas fa-truck-loading container-fluid has-arrow waves-effect toggle-btn"></i>
+container-fluid is typically used for layout divs, not icons.
+
+waves-effect is from Materialize, not Bootstrap (make sure your project uses it).
+
+has-arrow is likely custom or from a different theme.
+
+✅ Suggest cleaning it up:
+
+html
+Copy
+Edit
+<i class="fas fa-truck-loading toggle-btn"></i>
+Accessibility:
+
+While you have aria-expanded and aria-controls, make sure they update dynamically using JavaScript or Bootstrap behavior.
+
+✅ Final Corrected Version
+Here’s a cleaned-up and valid version of your code:
+
+html
+Copy
+Edit
+<li class="sidebar-item">
+  <a href="#" class="sidebar-link has-dropdown collapsed" data-bs-toggle="collapse" data-bs-target="#truck" aria-expanded="false" aria-controls="truck">
+    <i class="fas fa-truck-loading toggle-btn"></i> <span>TRUCK/LOAD</span>
+  </a>
+  <ul id="truck" class="sub-menu collapse">
+    <li><a href="/pending-order" class="waves-effect sidebar-link"><i class="fas fa-clock"></i> Pending</a></li>
+    <li><a href="/process-order" class="waves-effect sidebar-link"><i class="fas fa-spinner"></i> Processing</a></li>
+    <li><a href="/onroute-order" class="waves-effect sidebar-link"><i class="fas fa-route"></i> On Route</a></li>
+    <li><a href="/completed-order" class="waves-effect sidebar-link"><i class="fas fa-check-circle"></i> Completed</a></li>
+    <li><a href="/cancel-order" class="waves-effect sidebar-link"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+  </ul>
+</li>
+✅ Best Practices / Suggestions
+Ensure Bootstrap JS is properly loaded so collapse works.
+
+Use consistent class naming conventions.
+
+If you're using frameworks like Materialize (waves-effect), make sure styles don’t conflict with Bootstrap.
+
+
+
+
+
+
+
+
+
+===================================
+
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    {% include 'include/head.html' %}
+    <title>List Delivery zone</title>
+  </head>
+  <body>
+    <div id="layout-wrapper">
+      {% include 'include/inside.html' %}
+      {% include 'include/sidebar.html' %}
+
+      <div class="main-content">
+        <div class="page-content">
+          <div class="container-fluid">
+            <div class="row">
+              <div class="col-12">
+                <div class="card">
+                  <div class="card-body">
+                    <h4 class="mb-3">Delivery zone List</h4>
+
+                    <!-- Controls -->
+                    <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                          <div>
+                              <label>Show
+                              <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                              </select>
+                              entries
+                              </label>
+                          </div>
+                          <div>
+                              <label>Search:
+                              <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search delivery zone...">
+                              </label>
+                          </div>
+                        </div> 
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                      <table class="table dt-responsive nowrap w-100" id="delivery-zoneTable">
+                        <thead>
+                          <tr>
+                            <th>Sr. No.</th>
+                            <th>Zone name </th>
+                            <th>Coordinates</th>
+                            <th>zone Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for zone in delivery_zone %}
+                          <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ zone.title }}</td>
+                            <td>{{ zone.coordinates }}</td>
+                            <td>
+                              <span class="badge {% if zone.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if zone.status == 1 %}Publish{% else %}Unpublish{% endif %}
+                              </span>
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div class="mt-3">
+                      <nav>
+                        <ul class="pagination">
+                          {% for p in range(1, total_pages + 1) %}
+                          <li class="page-item {% if p == page %}active{% endif %}">
+                            <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+                          </li>
+                          {% endfor %}
+                        </ul>
+                      </nav>
+                    </div>
+                    <!-- Script -->
+                    <script>
+                      function filterTable() {
+                        const input = document.getElementById("searchInput").value.toLowerCase();
+                        const rows = document.querySelectorAll("#Table tbody tr");
+                        rows.forEach(row => {
+                          const text = row.textContent.toLowerCase();
+                          row.style.display = text.includes(input) ? "" : "none";
+                        });
+                      }
+
+                      function updateTable() {
+                        const limit = parseInt(document.getElementById("entriesSelect").value);
+                        const rows = document.querySelectorAll("#delivery-zoneTable tbody tr");
+                        rows.forEach((row, index) => {
+                          row.style.display = index < limit ? "" : "none";
+                        });
+                        document.getElementById("searchInput").value = "";
+                      }
+
+                      window.onload = updateTable;
+                    </script>
+
+                  </div> <!-- end card-body -->
+                </div> <!-- end card -->
+              </div> <!-- end col -->
+            </div> <!-- end row -->
+          </div> <!-- end container-fluid -->
+        </div> <!-- end page-content -->
+      </div> <!-- end main-content -->
+    </div>
+
+    {% include 'include/lundryfoot.html' %}
+  </body>
+</html>
+
+
+
+=====================================
+
+
+<!doctype html>
+<html lang="en">
+
+    
+
+<?php include 'include/head.php';?>
+
+    <body>
+
+    <!-- <body data-layout="horizontal" data-topbar="dark"> -->
+
+        <!-- Begin page -->
+        <div id="layout-wrapper">
+
+            
+            <?php include 'include/inside.php';?>
+
+            <!-- ========== Left Sidebar Start ========== -->
+           <?php include 'include/sidebar.php';?>
+            <!-- Left Sidebar End -->
+
+            
+
+            <!-- ============================================================== -->
+            <!-- Start right Content here -->
+            <!-- ============================================================== -->
+            <div class="main-content">
+
+                <div class="page-content">
+                    <div class="container-fluid">
+<div class="row">
+                            <div class="col-lg-12">
+                                <div class="card">
+                                    <div class="card-body">
+									<?php 
+				if(isset($_GET['id']))
+				{
+					$data = $lundry->query("select * from tbl_manager where id=".$_GET['id']."")->fetch_assoc();
+					?>
+					<h4 class="card-title mb-4">Edit Country Code </h4>
+					   <h5 class="h5_set"><i class="fa fa-motorcycle"></i>  Zone Manager  Information</h5>
+				<form method="post" enctype="multipart/form-data">
+                                       <div class="row">
+									    <div class="form-group col-3">
+                                            <label><span class="text-danger">*</span> Zone Manager Name</label>
+                                            <input type="text" class="form-control " placeholder="Enter Zone Manager Name" value="<?php echo $data['name'];?>" name="cname" required="">
+                                        </div>
+										
+                                      <div class="form-group col-3" style="margin-bottom: 48px;">
+                                            <label><span class="text-danger">*</span> Zone Manager Image</label>
+                                            <div class="custom-file">
+                                                <input type="file" name="cat_img" class="custom-file-input form-control">
+                                                <label class="custom-file-label">Choose Zone Manager Image</label>
+												<br>
+												<img src="<?php echo $data['img'];?>" width="100" height="100"/>
+                                            </div>
+                                        </div>
+										
+										<div class="form-group col-3">
+                                            <label> <span class="text-danger">*</span> Zone Manager Status</label>
+                                            <select name="status" class="form-control" required>
+											<option value="1" <?php if($data['status'] == 1){echo 'selected';}?>>Publish</option>
+											<option value="0" <?php if($data['status'] == 0){echo 'selected';}?>>UnPublish</option>
+											</select>
+                                        </div>
+										
+										
+										
+										<div class="form-group col-3">
+                                            <label><span class="text-danger">*</span> Mobile number(With country code + sign)</label>
+                                            <input type="text" class="form-control mobile" placeholder="Enter Mobile number"  value="<?php echo $data['mobile'];?>" name="mobile" required="">
+                                        </div>
+										
+										
+										
+	
+	<div class="form-group col-12">
+										<h5 class="h5_set"><i class="fas fa-sign-in-alt"></i> Zone Manager  Login Information</h5>
+										</div>
+										<div class="form-group col-6">
+                                            <label><span class="text-danger">*</span>Email Address</label>
+                                            <input type="email" class="form-control " placeholder="Enter Email Address"  value="<?php echo $data['email'];?>" name="email" required="">
+                                        </div>
+										
+										<div class="form-group col-6">
+                                            <label><span class="text-danger">*</span>Password</label>
+                                            <input type="text" class="form-control " placeholder="Enter Password"  value="<?php echo $data['password'];?>" name="password" required="">
+                                        </div>
+	
+										
+										
+										
+										
+										
+										
+										
+
+
+										
+									
+										
+										
+										
+										<div class="form-group col-12">
+										<h5 class="h5_set"><i class="fas fa-map-pin"></i> Zone Manager  Zone </h5>
+										</div>
+										
+										<div class="form-group col-12">
+                                            <label id="no2" style=""><span class="text-danger">*</span> Select  Zone</label>
+                                            <select name="dzone" class="form-control" required>
+											<option value="">Select  Zone</option>
+											<?php 
+											$zone = $lundry->query("select * from zones where status=1");
+											while($row = $zone->fetch_assoc())
+											{
+											    
+											?>
+											<option value="<?php echo $row['id'];?>" <?php if($data['zone_id'] == $row['id']){echo 'selected';}?>><?php echo $row['title'];?></option>
+											<?php }?>
+											</select>
+                                        </div>
+										
+										
+										
+										
+										<div class="col-12">
+                                                <button type="submit" name="edit_dboy" class="btn btn-primary mb-2">Edit Zone Manager</button>
+                                            </div>
+											</div>
+                                    </form>  
+				<?php } else { ?>
+									<h4 class="card-title mb-4">Add Zone Manager</h4>
+                        <!-- start page title -->
+                    <h5 class="h5_set"><i class="fa fa-motorcycle"></i>  Zone Manager  Information</h5>
+				<form method="post" enctype="multipart/form-data">
+                                       <div class="row">
+									    <div class="form-group col-3">
+                                            <label><span class="text-danger">*</span> Zone Manager Name</label>
+                                            <input type="text" class="form-control " placeholder="Enter Zone Manager Name"  name="cname" required="">
+                                        </div>
+										
+                                      <div class="form-group col-3">
+                                            <label><span class="text-danger">*</span> Zone Manager Image</label>
+                                            <div class="custom-file">
+                                                <input type="file" name="cat_img" class="custom-file-input form-control" required>
+                                                <label class="custom-file-label">Choose Zone Manager Image</label>
+                                            </div>
+                                        </div>
+										
+										<div class="form-group col-3">
+                                            <label> <span class="text-danger">*</span> Zone Manager Status</label>
+                                            <select name="status" class="form-control" required>
+											<option value="1">Publish</option>
+											<option value="0">UnPublish</option>
+											</select>
+                                        </div>
+										
+										
+										
+										<div class="form-group col-3">
+                                            <label><span class="text-danger">*</span> Mobile number(With country code + sign)</label>
+                                            <input type="text" class="form-control mobile" placeholder="Enter Mobile number"  name="mobile" required="">
+                                        </div>
+										
+										
+										
+										
+	
+	<div class="form-group col-12">
+										<h5 class="h5_set"><i class="fas fa-sign-in-alt"></i> Zone Manager  Login Information</h5>
+										</div>
+										<div class="form-group col-6">
+                                            <label><span class="text-danger">*</span>Email Address</label>
+                                            <input type="email" class="form-control " placeholder="Enter Email Address"  name="email" required="">
+                                        </div>
+										
+										<div class="form-group col-6">
+                                            <label><span class="text-danger">*</span>Password</label>
+                                            <input type="text" class="form-control " placeholder="Enter Password"  name="password" required="">
+                                        </div>
+
+										<div class="form-group col-12">
+										<h5 class="h5_set"><i class="fas fa-map-pin"></i> Zone Manager  Zone </h5>
+										</div>
+										
+										<div class="form-group col-12">
+                                            <label id="no2" style=""><span class="text-danger">*</span> Select  Zone</label>
+                                            <select name="dzone" class="form-control" required>
+											<option value="">Select  Zones</option>
+											<?php 
+											$zone = $lundry->query("select * from zones where status=1");
+											while($row = $zone->fetch_assoc())
+											{
+												$count = $lundry->query("select * from tbl_manager where zone_id=".$row['id']."")->num_rows;
+												if($count != 0)
+												{
+												}
+												else 
+												{
+											?>
+											<option value="<?php echo $row['id'];?>"><?php echo $row['title'];?></option>
+											<?php } }?>
+											</select>
+                                        </div>
+										
+										
+										
+										
+										<div class="col-12">
+                                                <button type="submit" name="add_rider" class="btn btn-primary mb-2">Add Zone Manager</button>
+                                            </div>
+											</div>
+                                    </form>
+				<?php } ?>
+										</div>
+										</div>
+										</div>
+										</div>
+                        <!-- end row -->
+                    </div>
+                    <!-- container-fluid -->
+                </div>
+                <!-- End Page-content -->
+
+                <!-- Transaction Modal -->
+              
+                
+               
+            </div>
+            <!-- end main content-->
+
+        </div>
+        
+        
+
+       <?php include 'include/lundryfoot.php';?>
+	   
+	   	<?php 
+	if(isset($_POST['edit_dboy']))
+	{
+		$cname = mysqli_real_escape_string($lundry,$_POST['cname']);
+			$status = $_POST['status'];
+			$mobile = $_POST['mobile'];
+			$dzone = $_POST['dzone'];
+			$email = $_POST['email'];
+			$password = $_POST['password'];
+			$rid = $_GET['id'];
+			$target_dir = "images/manager/";
+			$temp = explode(".", $_FILES["cat_img"]["name"]);
+$newfilename = round(microtime(true)) . '.' . end($temp);
+$target_file = $target_dir . basename($newfilename);
+$count = $lundry->query("select * from tbl_manager where zone_id=".$dzone." and id!=".$rid."")->num_rows;
+												
+												
+$check_details = $lundry->query("select email from tbl_manager where email='".$email."' and id!=".$rid."")->num_rows;
+			if($check_details != 0)
+			{
+				?>
+				<script>
+ iziToast.error({
+    title: 'Zone Manager Section!!',
+    message: 'Zone Manager Email Already Used!!',
+    position: 'topRight'
+  });
+				 setTimeout(function(){ 
+	 window.location.href="add_manager.php?id="+<?php echo $_GET['id'];?>},3000);
+  
+  </script>
+  
+				
+				<?php 
+			}
+			else if($count != 0)
+			{
+				?>
+				<script>
+ iziToast.error({
+    title: 'Zone Manager Section!!',
+    message: 'Zone Manager Already Assigned To Selected Zone!!',
+    position: 'topRight'
+  });
+				 setTimeout(function(){ 
+	 window.location.href="add_manager.php?id="+<?php echo $_GET['id'];?>},3000);
+  
+  </script>
+  
+				
+				<?php 
+			}
+			else 
+			{
+			if($_FILES["cat_img"]["name"] != '')
+	{
+		
+		move_uploaded_file($_FILES["cat_img"]["tmp_name"], $target_file);
+		$table="tbl_manager";
+  $field = array('zone_id'=>$dzone,'status'=>$status,'img'=>$target_file,'name'=>$cname,'email'=>$email,'password'=>$password,'mobile'=>$mobile);
+  $where = "where id=".$rid."";
+$h = new Laundrore();
+	  $check = $h->lundryupdateData($field,$table,$where);
+	  
+if($check == 1)
+{
+?>
+<script>
+ iziToast.success({
+    title: 'Zone Manager Section!!',
+    message: 'Zone Manager Update Successfully!!',
+    position: 'topRight'
+  });
+				 setTimeout(function(){ 
+	 window.location.href="list_manager.php"},3000);
+  </script>
+<?php 
+}
+
+	}
+else 
+{
+	$table="tbl_manager";
+  $field = array('zone_id'=>$dzone,'status'=>$status,'name'=>$cname,'email'=>$email,'password'=>$password,'mobile'=>$mobile);
+  $where = "where id=".$rid."";
+$h = new Laundrore();
+	  $check = $h->lundryupdateData($field,$table,$where);
+	  
+if($check == 1)
+{
+?>
+<script>
+ iziToast.success({
+    title: 'Zone Manager Section!!',
+    message: 'Zone Manager Update Successfully!!',
+    position: 'topRight'
+  });
+				 setTimeout(function(){ 
+	 window.location.href="list_manager.php"},3000);
+  </script>
+  
+
+  
+<?php 
+}
+
+}	
+			}
+	}
+		if(isset($_POST['add_rider']))
+		{
+			
+			$cname = mysqli_real_escape_string($lundry,$_POST['cname']);
+			$status = $_POST['status'];
+			$mobile = $_POST['mobile'];
+			$dzone = $_POST['dzone'];
+			$email = $_POST['email'];
+			$password = $_POST['password'];
+			$target_dir = "images/manager/";
+			$temp = explode(".", $_FILES["cat_img"]["name"]);
+$newfilename = round(microtime(true)) . '.' . end($temp);
+$target_file = $target_dir . basename($newfilename);
+			
+			
+   $check_details = $lundry->query("select email from tbl_manager where email='".$email."'")->num_rows;
+			if($check_details != 0)
+			{
+				?>
+				<script>
+ iziToast.error({
+    title: 'Zone Manager Section',
+    message: 'Zone Manager Email Already Used!!',
+    position: 'topRight'
+  });
+				 setTimeout(function(){ 
+	 window.location.href="add_manager.php"},3000);
+  
+  </script>
+  
+				
+				<?php 
+			}
+			else 
+			{
+				
+		move_uploaded_file($_FILES["cat_img"]["tmp_name"], $target_file);
+		
+$table="tbl_manager";
+  $field_values=array("zone_id","img","status","name","email","password","mobile");
+  $data_values=array("$dzone","$target_file","$status","$cname","$email","$password","$mobile");
+  
+$h = new Laundrore();
+	  $check = $h->lundryinsertdata($field_values,$data_values,$table);
+if($check == 1)
+{
+?>
+<script>
+ iziToast.success({
+    title: 'Zone Manager Section!!',
+    message: 'Zone Manager Add Successfully!!',
+    position: 'topRight'
+  });
+				 setTimeout(function(){ 
+	 window.location.href="add_manager.php"},3000);
+  
+  </script>
+  
+
+<?php 
+}
+
+			}
+		}
+		?>
+    </body>
+
+
+
+</html>
+
+
+into python as backend and html as frontend with existing css , below is existing sample code for refresence 
+
+python code
+@app.route('/add-category', methods=['GET', 'POST'])
+def add_category():
+    if request.method == 'POST':
+        name = request.form.get('category_name')
+        status = int(request.form.get('category_status', '0'))
+        file = request.files.get('category_file')
+
+        if not name:
+            flash('Category name is required.', 'danger')
+            return render_template('add_category.html')
+
+        if file and allowed_file(file.filename):
+            # Read the file as binary data
+            file_data = file.read()
+        else:
+            file_data = None
+
+        # Save the binary data (BLOB) and other category data to the database
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO tbl_category (cat_name, cat_status, cat_img) VALUES (%s, %s, %s)",
+            (name, status, file_data)  # Store binary data in 'cat_img'
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        flash('Your category was added successfully!', 'success')
+        return redirect(url_for('list_categories'))
+
+    return render_template('add_category.html')
+
+@app.route('/list-category')
+def list_categories():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM tbl_category")
+    categories = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    # Convert BLOB data to base64 for embedding in HTML
+    for cat in categories:
+        if cat['cat_img']:  # Check if image data exists
+            cat['cat_img'] = base64.b64encode(cat['cat_img']).decode('utf-8')  # Convert to base64 string
+
+    return render_template('list_category.html', categories=categories)
+
+html code
+<!doctype html>
+<html lang="en">
+   <head>
+      {% include 'include/head.html' %}
+      <title>Add Category</title>
+   </head>
+   <body>
+      <div id="layout-wrapper">
+         {% include 'include/inside.html' %}
+         {% include 'include/sidebar.html' %}
+         
+         <div class="main-content">
+            <div class="page-content">
+               <div class="container-fluid">
+                  <div class="row">
+                     <div class="col-lg-12">
+                        <div class="card">
+                           <div class="card-body">
+                              <form method="POST" enctype="multipart/form-data" action="/add-category">
+                                <label class="card-title mb-4" for="category_name">Name</label>
+                                <input type="text" class="form-control" id="category_name" name="category_name" placeholder="Enter category name" required />
+
+                                <label class="card-title mb-4" for="category_file">Image</label>
+                                <input type="file" class="form-control" id="category_file" name="category_file" />
+
+                                <label class="card-title mb-4" for="category_status">Status</label>
+                                <select class="form-control" id="category_status" name="category_status" required>
+                                    <option value="1">Publish</option>
+                                    <option value="0">Unpublish</option>
+                                </select>
+                                <div class="col-12 mt-3">
+                                    <button type="submit" class="btn btn-primary mb-2">Add</button>
+                                </div>
+                              </form>
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+      {% include 'include/lundryfoot.html' %}
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+   </body>
+</html>
+
+
+
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+<div class="vertical-menu">
+    <div data-simplebar class="h-100">
+        <!-- Sidebar menu -->
+        <div id="sidebar-menu">
+          <div class="card overflow-visible">
+            <ul class="metismenu list-unstyled" id="side-menu">
+
+                <!-- Analytics -->
+                <li><a class="menu-title">Analytics</a></li>
+                <li><a href="{{ url_for('dashboard') }}" class="waves-effect"><i class="fa fa-line-chart"></i> Dashboard</a></li>
+                <!-- Truck/Load Section -->
+                    <li class="sidebar-item">
+                        <a  href="#truck" aria-expanded="false" aria-controls="truck">
+                            <i class="fas fa-truck-moving"></i> Truck/Load </i>
+                        </a>
+                        <ul class="sub-menu" id="truck">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#truckorder" aria-expanded="false" aria-controls="truckorder">
+                                    <i class="fas fa-dolly"></i>Truck Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'order' in request.path %} show{% endif %}" id="truckorder">
+                                    <li><a href="/pending-order" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                                    <li><a href="/process-order" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-order" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-order" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-order" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            <li>
+                                <a href="/list-category">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                            </li>                                
+                            </li>
+
+                            <!-- Category Truck/load -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#truckCategory" aria-expanded="false" aria-controls="truckCategory">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'truckCategory' in request.path %}show{% endif %}" id="truckCategory">
+                                    <li><a href="/add-category" class="waves-effect">Add Category</a></li>
+                                    <li><a href="/list-category" class="waves-effect">List Category</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li> -->
+                     <!-- Category Truck/load -->
+
+                        </ul>
+                    </li>
+                    <!-- Packer & Movers Section -->
+                    <li class="sidebar-item">
+                        <a href="#packer" aria-expanded="false" aria-controls="packer">
+                            <i class="fas fa-home"></i> Packer & Movers </i>
+                        </a>
+                        <ul class="sub-menu" id="packer">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerorder" aria-expanded="false" aria-controls="packerOrder">
+                                    <i class="fas fa-people-carry"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="packerorder">
+                                    <!-- Orders under Packer & Movers -->
+                                    <li><a href="/pending-packer-movers" class="waves-effect"><i class="fas fa-clock"></i> Pending</a></li>
+                                    <li><a href="/process-packer-movers" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-packer-movers" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-packer-movers" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-packer-movers" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+
+                            <!-- Category under Packer & Movers -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerCategory" aria-expanded="false" aria-controls="packerCategory">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerCategory' in request.path %}show{% endif %}" id="packerCategory">
+                                    <li><a href="/add-packer-category" class="waves-effect">Add Category</a></li>
+                                    <li><a href="/list-packer-category" class="waves-effect">List Category</a></li>
+                                </ul>
+                            </li> -->
+
+                            <!-- Category under Packer & Movers -->
+                            <li>
+                                <a href="/list-packer-category">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                            </li>                            
+
+
+                            <!-- Sub Category under Packer & Movers -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerSubCategory" aria-expanded="false" aria-controls="packerSubCategory">
+                                    <i class="fa fa-list"></i> Sub Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerSubCategory' in request.path %}show{% endif %}" id="packerSubCategory">
+                                    <li><a href="/add-sub-category" class="waves-effect">Add Sub Category</a></li>
+                                    <li><a href="/list-sub-category" class="waves-effect">List Sub Category</a></li>
+                                </ul>
+                            </li> -->
+
+                            <!-- Sub Category under Packer & Movers -->
+                            <li>
+                                <a href="/list-sub-category">
+                                    <i class="fa fa-list"></i> Sub Category
+                                </a>
+                            </li> 
+                            
+                            
+                             <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerProduct" aria-expanded="false" aria-controls="packerProduct">
+                                    <i class="fa fa-list"></i> Product
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerProduct' in request.path %}show{% endif %}" id="packerProduct">
+                                    <li><a href="/add-product" class="waves-effect">Add Product</a></li>
+                                    <li><a href="/list-product" class="waves-effect">List Product</a></li>
+                                </ul>
+                            </li> -->
+                            <!-- Product under Packer & Movers -->
+                            <li>
+                                <a href="/list-product">
+                                    <i class="fa fa-list"></i> Product
+                                </a>
+                            </li> 
+
+                        </ul>
+                    </li>
+                    <!-- Parcel Section -->
+
+                    <li class="sidebar-item">
+                        <a href="#parcel" aria-expanded="false" aria-controls="parcel">
+                            <i class="fas fa-boxes"></i> Parcel</i>
+                        </a>
+                        <ul class="sub-menu" id="parcel">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#parcelorder" aria-expanded="false" aria-controls="parcelOrder">
+                                    <i class="fas fa-motorcycle"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="parcelorder">
+                                    <!-- Orders under Parcel -->
+                                    <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+                    <!-- <li class="sidebar-item">
+                        <a class="sidebar-link has-arrow" data-bs-toggle="collapse" href="#parcel" aria-expanded="false" aria-controls="parcel">
+                            <i class="fas fa-box-open"></i> Parcel</i>
+                        </a>
+                        <ul class="sub-menu-collapse collapse {% if 'parcelorder' in request.path %}show{% endif %}" id="parcel">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#parcelorder" aria-expanded="false" aria-controls="parcelOrder">
+                                    <i class=""></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="parcelorder">
+                                    Orders under Parcel
+                                    <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li> -->
+                
+                <!-- Delivery Zone -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone</li>
+                <li><a href="/add-delivery-zone" class="waves-effect"><i class="fa fa-motorcycle"></i> Add Delivery Zone</a></li>
+                <li><a href="/list-delivery-zone" class="waves-effect"><i class="fa fa-motorcycle"></i> List Delivery Zone</a></li> -->
+
+
+                <li>
+                    <a href="/list-delivery-zone">
+                        <i class="fas fa-map marked"></i> Delivery Zone
+                    </a>
+                </li>                
+                <!-- Zone Manager -->
+                <li>
+                    <a href="/list-manager">
+                        <i class="fa fa-users"></i> Delivery Zone Manager
+                    </a>
+                </li> 
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone Manager</li>
+                <li><a href="/add-manager" class="waves-effect"><i class="fa fa-users"></i> Add Zone Manager</a></li>
+                <li><a href="/list-manager" class="waves-effect"><i class="fa fa-users"></i> List Zone Manager</a></li> -->
+
+                <!-- Banner -->
+                <li>
+                    <a href="/list-banner">
+                        <i class="fa fa-image"></i> Banner
+                    </a>
+                </li>                  
+                <!-- <li class="menu-title" key="t-menu">Banner</li>
+                <li><a href="add_banner.php" class="waves-effect"><i class="fa fa-image"></i> Add Banner</a></li>
+                <li><a href="list_banner.php" class="waves-effect"><i class="fa fa-image"></i> List Banner</a></li> -->
+
+                <!-- Offer -->
+                <!-- <li class="menu-title" key="t-menu">Offer</li>
+                <li><a href="add_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> Add Coupon</a></li>
+                <li><a href="list_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> List Coupon</a></li> -->
+
+                <!-- Country Code -->
+                <!-- <li class="menu-title" key="t-menu">Country Code</li>
+                <li><a href="add_code.php" class="waves-effect"><i class="fa fa-flag"></i> Add Country Code</a></li>
+                <li><a href="list_code.php" class="waves-effect"><i class="fa fa-flag"></i> List Country Code</a></li> -->
+
+                <!-- Pages -->
+                <li>
+                    <a href="/list-pages">
+                        <i class="fa fa-plus"></i> Page
+                    </a>
+                </li>                 
+                <!-- <li class="menu-title" key="t-menu">Page</li>
+                <li><a href="add_page.php" class="waves-effect"><i class="fa fa-plus"></i> Add Page</a></li>
+                <li><a href="list_page.php" class="waves-effect"><i class="fa fa-plus"></i> List Page</a></li> -->
+
+                <!-- Vehicle Type -->
+                <!-- <li class="menu-title" key="t-menu">Vehicle Type</li>
+                <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Vehicle</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_vehi.php">Add Vehicle Type</a></li>
+                        <li><a href="list_vehi.php">List Vehicle Type</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Delivery Boy -->
+                <!-- <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Delivery Boy</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_rider.php">Add Delivery Boy</a></li>
+                        <li><a href="list_rider.php">List Delivery Boy</a></li>
+                    </ul>
+                </li> -->
+
+                <!-- Payment & User -->
+                <!-- <li class="menu-title" key="t-menu">Payment & User</li>
+                <li><a href="paymentlist.php" class="waves-effect"><i class="fas fa-bullseye"></i> Payment List</a></li>
+                <li><a href="userlist.php" class="waves-effect"><i class="fas fa-users"></i> User List</a></li> -->
+
+                <!-- Payout -->
+                <!-- <li class="menu-title" key="t-menu">Payout Delivery Boy</li>
+                <li><a href="payoutlist.php" class="waves-effect"><i class="fas fa-money-bill-wave"></i> Payout List</a></li> -->
+
+            </ul>
+        </div>
+       </div>
+    </div>
+</div>
+
+
+
+# mobile_app api 
+def row_to_dict(cursor, row):
+    # cursor.column_names provides column names
+    return dict(zip(cursor.column_names, row))
+
+def success_response(data=None, message="Success"):
+    payload = {
+        "ResponseCode": "200",
+        "Result": "true",
+        "ResponseMsg": message,
+    }
+    if data is not None:
+        payload.update(data)
+    return jsonify(payload), 200
+
+def error_response(message="An error occurred", code="500", codelist=None):
+    payload = {
+        "ResponseCode": code,
+        "Result": "false",
+        "ResponseMsg": message,
+        "Codelist": codelist if codelist is not None else []
+    }
+    return jsonify(payload), 500
+
+@app.route("/reg_user", methods=["POST"])
+def register_user():
+    """
+    Expected fields in JSON:
+    - name, email, mobile, password, ... (depends on your current PHP form)
+    This endpoint will insert a new row into tbl_users (or your table) and return JSON like PHP.
+    """
+    data = request.get_json() or {}
+    name = data.get("name")
+    mobile = data.get("mobile")
+    password = data.get("password")
+    email = data.get("email")
+
+    if not mobile or not password:
+        return error_response("mobile and password are required")
+
+    # hash password (example)
+    hashed = hashlib.sha256(password.encode()).hexdigest()
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        # adapt columns to your DB schema
+        cursor.execute(
+            "INSERT INTO tbl_users (name, email, mobile, password) VALUES (%s, %s, %s, %s)",
+            (name, email, mobile, hashed)
+        )
+        uid = cursor.lastrowid
+        cursor.close()
+        conn.close()
+        return success_response({"userid": uid}, message="User registered successfully")
+    except Exception as e:
+        return error_response(str(e))
+
+@app.route("/mobile_check", methods=["POST"])
+def mobile_check():
+    data = request.get_json() or {}
+    mobile = data.get("mobile")
+    if not mobile:
+        return error_response("mobile required")
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, mobile FROM tbl_user WHERE mobile = %s", (mobile,))
+        row = cursor.fetchone()
+        if row:
+            cursor.close()
+            conn.close()
+            return success_response({"exists": True}, message="Mobile exists")
+        else:
+            cursor.close()
+            conn.close()
+            return success_response({"exists": False}, message="Mobile not found")
+    except Exception as e:
+        return error_response(str(e))
+
+@app.route("/user_login", methods=["POST"])
+def user_login():
+    data = request.get_json(force=True)
+
+    mobile = (data.get("mobile") or "").strip()
+    password = (data.get("password") or "").strip()
+    ccode = (data.get("ccode") or "").strip()
+
+    # Input validation
+    if not mobile or not password or not ccode:
+        return jsonify({
+            "ResponseCode": "401",
+            "Result": False,
+            "ResponseMsg": "Something Went Wrong!"
+        }), 400
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            # Check if any active users exist
+            cursor.execute("SELECT 1 FROM tbl_user WHERE status = 1 LIMIT 1")
+            if cursor.fetchone() is None:
+                return jsonify({
+                    "ResponseCode": "401",
+                    "Result": False,
+                    "ResponseMsg": "Your Status Deactivate!!!"
+                }), 403
+
+            # Check login credentials
+            cursor.execute("""
+                SELECT * FROM tbl_user 
+                WHERE (mobile=%s OR email=%s) 
+                  AND status = 1 
+                  AND password=%s 
+                  AND ccode=%s
+                LIMIT 1
+            """, (mobile, mobile, password, ccode))
+
+            user = cursor.fetchone()
+            if user:
+                return jsonify({
+                    "UserLogin": user,
+                    "ResponseCode": "200",
+                    "Result": True,
+                    "ResponseMsg": "Logged in successfully!"
+                })
+            else:
+                return jsonify({
+                    "ResponseCode": "401",
+                    "Result": False,
+                    "ResponseMsg": "Invalid Email/Mobile No or Password!!!"
+                }), 401
+    finally:
+        conn.close()
+
+# Example send_otp
+@app.route("/send_otp", methods=["POST"])
+def send_otp():
+    data = request.get_json() or {}
+    mobile = data.get("mobile")
+    if not mobile:
+        return error_response("mobile required")
+
+    # generate OTP
+    otp = ''.join(random.choices(string.digits, k=4))
+    # TODO: integrate real SMS gateway here
+    # For now, pretend we sent it successfully and return the OTP in response (or store hashed OTP server-side)
+    try:
+        # you may want to store OTP with expiry in DB (tbl_otp)
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO tbl_otp (mobile, otp) VALUES (%s, %s)", (mobile, otp))
+        cursor.close()
+        conn.close()
+        return success_response({"otp": otp}, message="OTP sent")
+    except Exception as e:
+        return error_response(str(e))
+
+# Stubbed endpoints — follow same pattern:
+@app.route("/getzone", methods=["POST"])
+def getzone():
+    data = request.get_json() or {}
+    # Implement DB query similar to listcode; returning sample structure:
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM tbl_zone WHERE status=1")
+        rows = cursor.fetchall()
+        zones = [row_to_dict(cursor, r) for r in rows]
+        cursor.close()
+        conn.close()
+        return success_response({"zones": zones}, message="Zone List fetched")
+    except Exception as e:
+        return error_response(str(e))
+
+@app.route("/vehiclelist", methods=["POST"])
+def vehicle_list():
+    data = request.get_json() or {}
+    # Example: select vehicles for a vendor/zone
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM tbl_vehicle WHERE status=1")
+        rows = cursor.fetchall()
+        vehicles = [row_to_dict(cursor, r) for r in rows]
+        cursor.close()
+        conn.close()
+        return success_response({"vehicles": vehicles}, message="Vehicle list fetched")
+    except Exception as e:
+        return error_response(str(e))
+    
+@app.route("/forget_password", methods=["POST"])
+def forget_password():
+    # read JSON body
+    data = request.get_json(force=True, silent=True) or {}
+
+    mobile = (data.get("mobile") or "").strip()
+    password = (data.get("password") or "").strip()
+
+    # same basic validation message as your PHP
+    if mobile == "" or password == "":
+        return jsonify({
+            "ResponseCode": "401",
+            "Result": "false",
+            "ResponseMsg": "Something Went wrong  try again !"
+        }), 401
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            # check if mobile exists
+            cursor.execute("SELECT 1 FROM tbl_user WHERE mobile = %s LIMIT 1", (mobile,))
+            exists = cursor.fetchone()
+            if not exists:
+                return jsonify({
+                    "ResponseCode": "401",
+                    "Result": "false",
+                    "ResponseMsg": "mobile Not Matched!!!!"
+                }), 401
+
+            # update password (note: original PHP stored plaintext)
+            # If mobile column is string, this will work fine.
+            cursor.execute("UPDATE tbl_user SET password = %s WHERE mobile = %s", (password, mobile))
+            # autocommit=True ensures the update is saved
+
+            return jsonify({
+                "ResponseCode": "200",
+                "Result": "true",
+                "ResponseMsg": "Password Changed Successfully!!!!!"
+            }), 200
+
+    except Exception as e:
+        # don't leak internals to client; mirror PHP behavior
+        return jsonify({
+            "ResponseCode": "401",
+            "Result": "false",
+            "ResponseMsg": "Something Went wrong  try again !"
+        }), 500
+    finally:
+        conn.close()
+
+@app.route("/couponlist.php", methods=["POST"])
+def coupon_list():
+    conn = get_db_connection()
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    coupons = []
+
+    try:
+        with conn.cursor() as cursor:
+            # Fetch all active coupons
+            cursor.execute("SELECT * FROM tbl_scoupon WHERE status = 1")
+            rows = cursor.fetchall()
+
+            for row in rows:
+                if row["cdate"] < today_str:
+                    # Mark expired coupons as inactive
+                    cursor.execute("UPDATE tbl_scoupon SET status = 0 WHERE id = %s", (row["id"],))
+                else:
+                    coupons.append({
+                        "id": row["id"],
+                        "c_img": row["c_img"],
+                        "cdate": row["cdate"],
+                        "c_desc": row["c_desc"],
+                        "c_value": row["c_value"],
+                        "coupon_code": row["c_title"],
+                        "coupon_title": row["ctitle"],
+                        "min_amt": row["min_amt"]
+                    })
+
+        if not coupons:
+            return jsonify({
+                "couponlist": coupons,
+                "ResponseCode": "200",
+                "Result": "false",
+                "ResponseMsg": "Coupon Not Founded!"
+            })
+        else:
+            return jsonify({
+                "couponlist": coupons,
+                "ResponseCode": "200",
+                "Result": "true",
+                "ResponseMsg": "Coupon List Founded!"
+            })
+
+    finally:
+        conn.close()
+
+@app.route("/check_coupon", methods=["POST"])
+def check_coupon():
+    data = request.get_json(force=True)
+    uid = (data.get("uid") or "").strip()
+    cid = (data.get("cid") or "").strip()
+
+    if not uid or not cid:
+        return jsonify({
+            "ResponseCode": "401",
+            "Result": "false",
+            "ResponseMsg": "Something Went Wrong!"
+        }), 400
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT id FROM tbl_scoupon WHERE id = %s", (cid,))
+            coupon = cursor.fetchone()
+
+            if coupon:
+                return jsonify({
+                    "ResponseCode": "200",
+                    "Result": "true",
+                    "ResponseMsg": "Coupon Applied Successfully!!"
+                })
+            else:
+                return jsonify({
+                    "ResponseCode": "401",
+                    "Result": "false",
+                    "ResponseMsg": "Coupon Not Exist!!"
+                }), 404
+    finally:
+        conn.close()
+
+
+# Site URL Builder
+def site_url():
+    from flask import request
+    scheme = "https" if request.is_secure else "http"
+    return f"{scheme}://{request.host}"
+
+@app.route("/order_now", methods=["POST"])
+def place_order():
+    data = request.get_json(force=True)
+    uid = data.get("uid", "").strip()
+
+    if not uid:
+        return jsonify({
+            "ResponseCode": "401",
+            "Result": "false",
+            "ResponseMsg": "Something Went Wrong!"
+        }), 400
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cur:
+            # Get wallet
+            cur.execute("SELECT wallet FROM tbl_user WHERE id = %s", (uid,))
+            vp = cur.fetchone()
+
+            if not vp or vp["wallet"] < float(data["wall_amt"]):
+                cur.execute("SELECT wallet FROM tbl_user WHERE id = %s", (uid,))
+                tbwallet = cur.fetchone()
+                return jsonify({
+                    "ResponseCode": "200",
+                    "Result": "false",
+                    "ResponseMsg": "Wallet Balance Not There As Per Order Refresh One Time Screen!!!",
+                    "wallet": tbwallet["wallet"] if tbwallet else 0
+                })
+
+            # Order data
+            p_method_id = data["p_method_id"]
+            pick_address = data["pick_address"]
+            pick_lat = data["pick_lat"]
+            pick_lng = data["pick_lng"]
+            subtotal = data["subtotal"]
+            vehicleid = data["vehicleid"]
+            cou_id = data["cou_id"]
+            cou_amt = round(float(data["cou_amt"]), 2)
+            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            transaction_id = data["transaction_id"]
+            wall_amt = round(float(data["wall_amt"]), 2)
+            o_total = round(float(data["o_total"]), 2)
+            cat_id = data["cat_id"]
+
+            # Get zone ID
+            cur.execute("""
+                SELECT id FROM zones 
+                WHERE ST_Contains(coordinates, ST_GeomFromText(%s))
+            """, (f"POINT({pick_lng} {pick_lat})",))
+            zone_row = cur.fetchone()
+            zoneid = zone_row["id"] if zone_row else None
+
+            # Insert order
+            cur.execute("""
+                INSERT INTO tbl_order (dzone, subtotal, uid, odate, p_method_id, pick_address, pick_lat, 
+                cou_id, cou_amt, o_total, pick_lng, trans_id, wall_amt, vehicleid, cat_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """, (zoneid, subtotal, uid, timestamp, p_method_id, pick_address, pick_lat,
+                  cou_id, cou_amt, o_total, pick_lng, transaction_id, wall_amt, vehicleid, cat_id))
+            oid = cur.lastrowid
+
+            # Insert drop points
+            for parcel in data["ParcelData"]:
+                drop_address = parcel["drop_address"]
+                drop_lat = parcel["drop_lat"]
+                drop_lng = parcel["drop_lng"]
+                drop_name = parcel["drop_name"]
+                drop_mobile = parcel["drop_mobile"]
+
+                cur.execute("""
+                    INSERT INTO tbl_drop_points (order_id, uid, drop_address, drop_lat, drop_lng, drop_name, drop_mobile, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'pending')
+                """, (oid, uid, drop_address, drop_lat, drop_lng, drop_name, drop_mobile))
+
+            # Deduct wallet
+            if wall_amt != 0:
+                cur.execute("UPDATE tbl_user SET wallet = wallet - %s WHERE id = %s", (wall_amt, uid))
+                cur.execute("""
+                    INSERT INTO wallet_report (uid, message, status, amt)
+                    VALUES (%s, %s, 'Debit', %s)
+                """, (uid, f"Wallet Used in Order Id#{oid}", wall_amt))
+
+            # Get username
+            cur.execute("SELECT name, wallet FROM tbl_user WHERE id = %s", (uid,))
+            user_data = cur.fetchone()
+            name = user_data["name"]
+            wallet_balance = user_data["wallet"]
+
+            conn.commit()
+
+        # OneSignal Notifications
+        set_values = {
+            "one_key": "ONESIGNAL_APP_ID",
+            "one_hash": "ONESIGNAL_REST_API_KEY",
+            "d_key": "DRIVER_APP_ID",
+            "d_hash": "DRIVER_REST_API_KEY"
+        }
+
+        # Customer notification
+        requests.post(
+            "https://onesignal.com/api/v1/notifications",
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "Authorization": f"Basic {set_values['one_hash']}"
+            },
+            json={
+                "app_id": set_values["one_key"],
+                "included_segments": ["Active Users"],
+                "data": {"order_id": oid},
+                "filters": [{"field": "tag", "key": "userid", "relation": "=", "value": uid}],
+                "contents": {"en": f"{name}, Your Order #{oid} Has Been Received."},
+                "headings": {"en": "Order Received!!"},
+                "big_picture": site_url() + "/multidemand/order_process_img/received.png"
+            }
+        )
+
+        # Driver notification
+        requests.post(
+            "https://onesignal.com/api/v1/notifications",
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "Authorization": f"Basic {set_values['d_hash']}"
+            },
+            json={
+                "app_id": set_values["d_key"],
+                "included_segments": ["Active Users"],
+                "data": {"order_id": oid},
+                "filters": [
+                    {"field": "tag", "key": "vehicleid", "relation": "=", "value": vehicleid},
+                    {"operator": "and"},
+                    {"field": "tag", "key": "dzoneid", "relation": "=", "value": zoneid}
+                ],
+                "contents": {"en": "New Order Arrival!!"},
+                "headings": {"en": "Check Order And Accept!!"}
+            }
+        )
+
+        return jsonify({
+            "ResponseCode": "200",
+            "Result": "true",
+            "ResponseMsg": "Order Placed Successfully!!!",
+            "wallet": wallet_balance,
+            "order_id": oid
+        })
+
+    finally:
+        conn.close()
+
+
+
+                                <div class="form-group">
+                                    <label>Assign to Zone*</label>
+                                    <select class="form-control" name="dzone" required>
+                                        <option value="" disabled selected>Select zone</option>
+                                        {% for zone in zones %}
+                                            <option value="{{ zone.id }}">
+                                                {{ zone.title }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>  
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sidebar Scrollbar</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Custom CSS for Scrollbar -->
+  <style>
+    /* Sidebar styles */
+    #sidebar-menu {
+      height: 100vh; /* Full viewport height */
+      overflow-y: auto; /* Enable vertical scrolling */
+      position: fixed; /* Keep sidebar fixed */
+      width: 250px; /* Set a fixed width for the sidebar */
+    }
+
+    /* Optional: Style the scrollbar (for Webkit browsers) */
+    #sidebar-menu::-webkit-scrollbar {
+      width: 8px; /* Adjust the width of the scrollbar */
+    }
+
+    #sidebar-menu::-webkit-scrollbar-thumb {
+      background-color: #888; /* Color of the scrollbar thumb */
+      border-radius: 10px; /* Rounded edges of the scrollbar thumb */
+    }
+
+    #sidebar-menu::-webkit-scrollbar-thumb:hover {
+      background-color: #555; /* Darker color when hovered */
+    }
+
+    /* Content container to avoid overlap with the sidebar */
+    .content {
+      margin-left: 250px; /* Leave space for the sidebar */
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="vertical-menu">
+    <div data-simplebar class="h-100">
+        <!-- Sidebar menu -->
+        <div id="sidebar-menu">
+          <div class="card overflow-visible">
+            <ul class="metismenu list-unstyled" id="side-menu">
+            {% if session.get('ltype') == 'admin' %}
+                <!-- Analytics -->
+                <li><a class="menu-title">Analytics</a></li>
+                <li><a href="{{ url_for('dashboard') }}" class="waves-effect"><i class="fa fa-line-chart"></i> Dashboard</a></li>
+                <!-- Truck/Load Section -->
+                    <li class="sidebar-item">
+                        <a  href="#truck" aria-expanded="false" aria-controls="truck">
+                            <i class="fas fa-truck-moving"></i> Truck/Load </i>
+                        </a>
+                        <ul class="sub-menu" id="truck">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#truckorder" aria-expanded="false" aria-controls="truckorder">
+                                    <i class="fas fa-dolly"></i>Truck Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'order' in request.path %} show{% endif %}" id="truckorder">
+                                    <li><a href="/pending-order" class="waves-effect"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                    <li><a href="/process-order" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-order" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-order" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-order" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            <li>
+                                <a href="/list-category">
+                                    <i class="fa fa-layer-group"></i> Category
+                                </a>
+                            </li>                                
+                            </li>
+
+                            <!-- Category Truck/load -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#truckCategory" aria-expanded="false" aria-controls="truckCategory">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'truckCategory' in request.path %}show{% endif %}" id="truckCategory">
+                                    <li><a href="/add-category" class="waves-effect">Add Category</a></li>
+                                    <li><a href="/list-category" class="waves-effect">List Category</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li> -->
+                     <!-- Category Truck/load -->
+
+                        </ul>
+                    </li>
+                    <!-- Packer & Movers Section -->
+                    <li class="sidebar-item">
+                        <a href="#packer" aria-expanded="false" aria-controls="packer">
+                            <i class="fas fa-people-carry-box"></i> Packer & Movers </i>
+                        </a>
+                        <ul class="sub-menu" id="packer">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerOrder" aria-expanded="false" aria-controls="packerOrder">
+                                    <i class="fas fa-clipboard-list"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'packer-movers' in request.path %} show{% endif %}" id="packerOrder">
+                                    <!-- Orders under Packer & Movers -->
+                                    <li><a href="/pending-packer-movers" class="waves-effect"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                    <li><a href="/process-packer-movers" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-packer-movers" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-packer-movers" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-packer-movers" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+
+                            <!-- Category under Packer & Movers -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerCategory" aria-expanded="false" aria-controls="packerCategory">
+                                    <i class="fa fa-list"></i> Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerCategory' in request.path %}show{% endif %}" id="packerCategory">
+                                    <li><a href="/add-packer-category" class="waves-effect">Add Category</a></li>
+                                    <li><a href="/list-packer-category" class="waves-effect">List Category</a></li>
+                                </ul>
+                            </li> -->
+
+                            <!-- Category under Packer & Movers -->
+                            <li>
+                                <a href="/list-packer-category">
+                                    <i class="fas fa-clipboard-check"></i> Category
+                                </a>
+                            </li>                            
+
+
+                            <!-- Sub Category under Packer & Movers -->
+                            <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerSubCategory" aria-expanded="false" aria-controls="packerSubCategory">
+                                    <i class="fa fa-list"></i> Sub Category
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerSubCategory' in request.path %}show{% endif %}" id="packerSubCategory">
+                                    <li><a href="/add-sub-category" class="waves-effect">Add Sub Category</a></li>
+                                    <li><a href="/list-sub-category" class="waves-effect">List Sub Category</a></li>
+                                </ul>
+                            </li> -->
+
+                            <!-- Sub Category under Packer & Movers -->
+                            <li>
+                                <a href="/list-sub-category">
+                                    <i class="fa fa-sitemap"></i> Sub Category
+                                </a>
+                            </li> 
+                            
+                            
+                             <!-- <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#packerProduct" aria-expanded="false" aria-controls="packerProduct">
+                                    <i class="fa fa-list"></i> Product
+                                </a>
+                                <ul class="sub-menu-collapse collapse {% if 'packerProduct' in request.path %}show{% endif %}" id="packerProduct">
+                                    <li><a href="/add-product" class="waves-effect">Add Product</a></li>
+                                    <li><a href="/list-product" class="waves-effect">List Product</a></li>
+                                </ul>
+                            </li> -->
+                            <!-- Product under Packer & Movers -->
+                            <li>
+                                <a href="/list-product">
+                                    <i class="fa fa-box-open"></i> Product
+                                </a>
+                            </li> 
+
+                        </ul>
+                    </li>
+                    <!-- Parcel Section -->
+                    <li class="sidebar-item">
+                        <a href="#parcel" aria-expanded="false" aria-controls="parcel">
+                            <i class="fas fa-truck-fast"></i> Parcel</i>
+                        </a>
+                        <ul class="sub-menu" id="parcel">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#parcelOrder" aria-expanded="false" aria-controls="parcelOrder">
+                                    <i class="fas fa-motorcycle"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'parcel' in request.path %} show{% endif %}" id="parcelOrder">
+                                    <!-- Orders under Parcel -->
+                                    <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#cab" aria-expanded="false" aria-controls="cab">
+                            <li><a href="/all-cab-orders"><i class="fas fa-taxi"></i> Cab</a></li>
+                        </a>
+                        <ul class="sub-menu" id="cab">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#cabOrder" aria-expanded="false" aria-controls="cabOrder">
+                                    <i class="fas fa-clipboard-list"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'cab' in request.path %} show{% endif %}" id="cabOrder">
+                                    <li><a href="/pending-cab"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                    <li><a href="/process-cab"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-cab"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-cab"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-cab"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>                    
+                    <!-- zone -->
+                    <li class="sidebar-item">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#zonedetails" aria-expanded="false" aria-controls="zonedetails">
+                                    <i class="fas fa-map-marked"></i>zone
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'zonedetails' in request.path %} show{% endif %}" id="zonedetails">
+                                    <li><a href="/list-delivery-zone" class="waves-effect"><i class="fas fa-map-location-dot"></i>  Delivery Zone</a></li>
+                                    <li><a href="/list-manager" class="waves-effect"><i class="fas fa-user-tie"></i> Delivery Zone Manager</a></li>
+                                </ul>                               
+                            </li>
+                    </li>                        
+                    <!-- configurations -->
+                    <li class="sidebar-item">
+                        <a class="has-arrow" data-bs-toggle="collapse" href="#configuration" aria-expanded="false" aria-controls="configuration">
+                            <i class="fas fa-cogs"></i> Configure
+                        </a>
+                        <ul class="sub-menu-collapse collapse{% if 'banner' in request.path or 'code' in request.path or 'pages' in request.path %} show{% endif %}" id="configuration">
+                            <li>
+                                <a href="/list-banner"><i class="fas fa-photo-film"></i> Banner</a>
+                            </li>
+                            <li>
+                                <a href="/list-code"><i class="fa fa-map-location-dot"></i> Country Code</a>
+                            </li>
+                            <li>
+                                <a href="/list-pages"><i class="fa fa-file-lines"></i> Page</a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <li class="sidebar-item">
+                    <a href="#ambulance" aria-expanded="false" aria-controls="ambulance">
+                        <li><a href="/allambulance"><i class="fa fa-ambulance"></i> ambulance</a></li>
+                    </a>
+                    <ul class="sub-menu" id="ambulance">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#ambulanceOrder" aria-expanded="false" aria-controls="ambulanceOrder">
+                                <i class="fas fa-clipboard-list"></i> Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'ambulance' in request.path %} show{% endif %}" id="ambulanceOrder">
+                                <li><a href="/pending-ambulance"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                <li><a href="/process-ambulance"><i class="fas fa-spinner"></i> Confirmed</a></li>
+                                <li><a href="/onroute-ambulance"><i class="fas fa-route"></i> On the way</a></li>
+                                <li><a href="/completed-ambulance"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/cancel-ambulance"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                    </li> 
+                    <!-- Vehicle Type -->
+                    <li><a href="/list-vehicles" class="waves-effect"><i class="fa fa-motorcycle"></i>vehicle Type</a></li>
+                    <!-- Delivery Boy --> 
+                    <li>
+                        <a href="/list-rider" class="waves-effect">
+                            <i class="fa fa-motorcycle fa-box-open"></i>
+                            <span>Delivery Boys</span>
+                        </a>
+                    </li> 
+                    <li>
+                        <a href="/list-coupon" class="waves-effect">
+                            <i class="fa fa-motorcycle fa-box-open"></i>
+                            <span>coupon</span>
+                        </a>
+                    </li> 
+                    <!-- Payment & User -->
+                    <li>
+                        <a href="/userlist">
+                            <i class="fas fa-users"></i> Userlist
+                        </a>
+                    </li>              
+                    <li>
+                        <a href="/payment-gateways">
+                            <i class="fa fa-bullseye"></i> Payment list
+                        </a>
+                    </li>
+                    <!-- Payout -->
+                    <li>
+                        <a href="/payoutlist">
+                            <i class="fas fa-money-bill-wave"></i> Payout list
+                        </a>
+                    </li> 
+                    <!--  ad campaign Section -->
+                    <li class="sidebar-item">
+                        <a href="#ad_campaign" aria-expanded="false" aria-controls="ad_campaign">
+                            <i class="fas fa-truck-fast"></i> Ad Campaign</i>
+                        </a>
+                        <ul class="sub-menu" id="ad_campaign">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#ad_campaignOrder" aria-expanded="false" aria-controls="ad_campaignOrder">
+                                    <i class="fas fa-motorcycle"></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse{% if 'ad_campaign' in request.path %} show{% endif %}" id="ad_campaignOrder">
+                                    <li><a href="/pending-campaigns" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/processing-campaigns" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-campaigns" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-campaigns" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancelled-campaigns" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>                          
+            
+                <!-- <li class="sidebar-item">
+                        <a class="sidebar-link has-arrow" data-bs-toggle="collapse" href="#parcel" aria-expanded="false" aria-controls="parcel">
+                            <i class="fas fa-box-open"></i> Parcel</i>
+                        </a>
+                        <ul class="sub-menu-collapse collapse {% if 'parcelorder' in request.path %}show{% endif %}" id="parcel">
+                            <li>
+                                <a class="has-arrow" data-bs-toggle="collapse" href="#parcelorder" aria-expanded="false" aria-controls="parcelOrder">
+                                    <i class=""></i> Order
+                                </a>
+                                <ul class="sub-menu-collapse collapse" id="parcelorder">
+                                    Orders under Parcel
+                                    <li><a href="/pending-parcel" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                    <li><a href="/process-parcel" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                    <li><a href="/onroute-parcel" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                    <li><a href="/completed-parcel" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                    <li><a href="/cancel-parcel" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li> -->
+                
+                <!-- Delivery Zone -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone</li>
+                <li><a href="/add-delivery-zone" class="waves-effect"><i class="fa fa-motorcycle"></i> Add Delivery Zone</a></li>
+                <li><a href="/list-delivery-zone" class="waves-effect"><i class="fa fa-motorcycle"></i> List Delivery Zone</a></li> -->
+
+                <!-- 
+                <li>
+                    <a href="/list-delivery-zone">
+                        <i class="fas fa-map-location-dot"></i> Delivery Zone
+                    </a>
+                </li>                 -->
+                <!-- Zone Manager -->
+                <!-- <li>
+                    <a href="/list-manager">
+                        <i class="fas fa-user-tie"></i> Delivery Zone Manager
+                    </a>
+                </li>  -->
+                <!-- <li class="menu-title" key="t-menu">Delivery Zone Manager</li>
+                <li><a href="/add-manager" class="waves-effect"><i class="fa fa-users"></i> Add Zone Manager</a></li>
+                <li><a href="/list-manager" class="waves-effect"><i class="fa fa-users"></i> List Zone Manager</a></li> -->
+
+                <!-- Banner -->
+                <!-- <li>
+                    <a href="/list-banner">
+                        <i class="fas fa-photo-film"></i> Banner
+                    </a>
+                </li>                   -->
+                <!-- <li class="menu-title" key="t-menu">Banner</li>
+                <li><a href="add_banner.php" class="waves-effect"><i class="fa fa-image"></i> Add Banner</a></li>
+                <li><a href="list_banner.php" class="waves-effect"><i class="fa fa-image"></i> List Banner</a></li> -->
+
+                <!-- Offer -->
+                <!-- <li class="menu-title" key="t-menu">Offer</li>
+                <li><a href="add_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> Add Coupon</a></li>
+                <li><a href="list_coupon.php" class="waves-effect"><i class="fa fa-percent"></i> List Coupon</a></li> -->
+
+                <!-- Country Code -->
+                <!-- <li>
+                    <a href="/list-code">
+                        <i class="fa fa-map-location-dot"></i> Country Code
+                    </a>
+                </li> -->
+                <!-- <li class="menu-title" key="t-menu">Country Code</li>
+                <li><a href="/add-code" class="waves-effect"><i class="fa fa-flag"></i> Add Country Code</a></li>
+                <li><a href="/list-code" class="waves-effect"><i class="fa fa-flag"></i> List Country Code</a></li> -->
+
+                <!-- Pages -->
+                <!-- <li>
+                    <a href="/list-pages">
+                        <i class="fa fa-file-lines"></i> Page
+                    </a>
+                </li>                  -->
+                <!-- <li class="menu-title" key="t-menu">Page</li>
+                <li><a href="add_page.php" class="waves-effect"><i class="fa fa-plus"></i> Add Page</a></li>
+                <li><a href="list_page.php" class="waves-effect"><i class="fa fa-plus"></i> List Page</a></li> -->
+
+                <!-- <li class="menu-title" key="t-menu">Vehicle Type</li>
+                <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Vehicle</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_vehi.php">Add Vehicle Type</a></li>
+                        <li><a href="list_vehi.php">List Vehicle Type</a></li>
+                    </ul>
+                </li> -->
+
+                               
+                <!-- <li>
+                    <a href="javascript:void(0);" class="has-arrow waves-effect"><i class="fa fa-motorcycle"></i> Delivery Boy</a>
+                    <ul class="sub-menu" aria-expanded="false">
+                        <li><a href="add_rider.php">Add Delivery Boy</a></li>
+                        <li><a href="list_rider.php">List Delivery Boy</a></li>
+                    </ul>
+                </li> -->
+         
+                <!-- <li class="menu-title" key="t-menu">Payment & User</li>
+                <li><a href="paymentlist.php" class="waves-effect"><i class="fas fa-bullseye"></i> Payment List</a></li>
+                <li><a href="userlist.php" class="waves-effect"><i class="fas fa-users"></i> User List</a></li> -->
+
+                
+                <!-- <li class="menu-title" key="t-menu">Payout Delivery Boy</li>
+                <li><a href="payoutlist.php" class="waves-effect"><i class="fas fa-money-bill-wave"></i> Payout List</a></li> -->
+
+            {% elif session.get('ltype') == 'manager' %}
+                <!-- Analytics -->
+                <li><a class="menu-title">Analytics</a></li>
+                <li><a href="{{ url_for('manager_dashboard') }}" class="waves-effect"><i class="fa fa-line-chart"></i> Dashboard</a></li>            
+                <!-- Show only truck, packer, and parcel orders -->
+                <li class="sidebar-item">
+                    <a href="#truck" aria-expanded="false" aria-controls="truck">
+                        <i class="fas fa-truck-moving"></i> Truck/Load
+                    </a>
+                    <ul class="sub-menu" id="truck">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#truckorder" aria-expanded="false" aria-controls="truckorder">
+                                <i class="fas fa-dolly"></i>Truck Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'order' in request.path %} show{% endif %}" id="truckorder">
+                                <li><a href="/zone-pending-order"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                <li><a href="/zone-process-order"><i class="fas fa-spinner"></i> Processing</a></li>
+                                <li><a href="/zone-onroute-order"><i class="fas fa-route"></i> On Route</a></li>
+                                <li><a href="/zone-completed-order"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/zone-cancel-order"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="sidebar-item">
+                    <a href="#packer" aria-expanded="false" aria-controls="packer">
+                        <i class="fas fa-people-carry-box"></i> Packer & Movers
+                    </a>
+                    <ul class="sub-menu" id="packer">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#packerOrder" aria-expanded="false" aria-controls="packerOrder">
+                                <i class="fas fa-clipboard-list"></i> Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'packer-movers' in request.path %} show{% endif %}" id="packerOrder">
+                                <li><a href="/zone-pending-packer-movers"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                <li><a href="/zone-process-packer-movers"><i class="fas fa-spinner"></i> Processing</a></li>
+                                <li><a href="/zone-onroute-packer-movers"><i class="fas fa-route"></i> On Route</a></li>
+                                <li><a href="/zone-completed-packer-movers"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/zone-cancel-packer-movers"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <!-- Parcel -->
+                <li class="sidebar-item">
+                    <a href="#parcel" aria-expanded="false" aria-controls="parcel">
+                        <i class="fas fa-truck-fast"></i> Parcel
+                    </a>
+                    <ul class="sub-menu" id="parcel">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#parcelOrder" aria-expanded="false" aria-controls="parcelOrder">
+                                <i class="fas fa-motorcycle"></i> Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'parcel' in request.path %} show{% endif %}" id="parcelOrder">
+                                <li><a href="/zone-pending-parcel"><i class="fas fa-clock"></i> Pending</a></li>
+                                <li><a href="/zone-process-parcel"><i class="fas fa-spinner"></i> Processing</a></li>
+                                <li><a href="/zone-onroute-parcel"><i class="fas fa-route"></i> On Route</a></li>
+                                <li><a href="/zone-completed-parcel"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/zone-cancel-parcel"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <li class="sidebar-item">
+                    <a href="#cab" aria-expanded="false" aria-controls="cab">
+                        <li><a href="/all-cab-orders"><i class="fas fa-taxi"></i> Cab</a></li>
+                    </a>
+                    <ul class="sub-menu" id="cab">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#cabOrder" aria-expanded="false" aria-controls="cabOrder">
+                                <i class="fas fa-clipboard-list"></i> Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'cab' in request.path %} show{% endif %}" id="cabOrder">
+                                <li><a href="/pending-cab"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                <li><a href="/process-cab"><i class="fas fa-spinner"></i> Processing</a></li>
+                                <li><a href="/onroute-cab"><i class="fas fa-route"></i> On Route</a></li>
+                                <li><a href="/completed-cab"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/cancel-cab"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li> 
+                <!--  ad campaign Section -->
+                <li class="sidebar-item">
+                    <a href="#ad_campaign" aria-expanded="false" aria-controls="ad_campaign">
+                        <i class="fas fa-truck-fast"></i> Ad Campaign</i>
+                    </a>
+                    <ul class="sub-menu" id="ad_campaign">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#ad_campaignOrder" aria-expanded="false" aria-controls="ad_campaignOrder">
+                                <i class="fas fa-motorcycle"></i> Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'ad_campaign' in request.path %} show{% endif %}" id="ad_campaignOrder">
+                                <li><a href="/pending-campaigns" class="waves-effect"><i class="fas fa-clock"></i> Pending </a></li>
+                                <li><a href="/processing-campaigns" class="waves-effect"><i class="fas fa-spinner"></i> Processing</a></li>
+                                <li><a href="/onroute-campaigns" class="waves-effect"><i class="fas fa-route"></i> On Route</a></li>
+                                <li><a href="/completed-campaigns" class="waves-effect"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/cancelled-campaigns" class="waves-effect"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>
+                <!-- ambulance -->
+                <li class="sidebar-item">
+                    <a href="#ambulance" aria-expanded="false" aria-controls="ambulance">
+                        <li><a href="/allambulance"><i class="fa fa-ambulance"></i> ambulance</a></li>
+                    </a>
+                    <ul class="sub-menu" id="ambulance">
+                        <li>
+                            <a class="has-arrow" data-bs-toggle="collapse" href="#ambulanceOrder" aria-expanded="false" aria-controls="ambulanceOrder">
+                                <i class="fas fa-clipboard-list"></i> Order
+                            </a>
+                            <ul class="sub-menu-collapse collapse{% if 'ambulance' in request.path %} show{% endif %}" id="ambulanceOrder">
+                                <li><a href="/pending-ambulance"><i class="fas fa-hourglass-half"></i> Pending</a></li>
+                                <li><a href="/process-ambulance"><i class="fas fa-spinner"></i> Confirmed</a></li>
+                                <li><a href="/onroute-ambulance"><i class="fas fa-route"></i> On the way</a></li>
+                                <li><a href="/completed-ambulance"><i class="fas fa-check-circle"></i> Completed</a></li>
+                                <li><a href="/cancel-ambulance"><i class="fa fa-times-circle"></i> Cancelled</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </li>                 
+            {% endif %}
+            </ul>
+        </div>
+       </div>
+    </div>
+</div>
+
+  <!-- Bootstrap JS and dependencies -->
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.1/dist/umd/popper.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sidebar & Content Scrollbars</title>
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden; /* prevent browser scrollbar */
+    }
+
+    .wrapper {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* Sidebar styles */
+    #sidebar-menu {
+      width: 250px;
+      background: #f8f9fa;
+      overflow-y: auto; /* Sidebar scroll */
+    }
+
+    #sidebar-menu::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #sidebar-menu::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 10px;
+    }
+
+    #sidebar-menu::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    /* Main content styles */
+    .content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto; /* Main content scroll */
+      background: #fff;
+    }
+
+    .content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .content::-webkit-scrollbar-thumb {
+      background: #999;
+      border-radius: 10px;
+    }
+
+    .content::-webkit-scrollbar-thumb:hover {
+      background: #666;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <!-- Sidebar -->
+  <div id="sidebar-menu">
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item">Menu 1</li>
+      <li class="list-group-item">Menu 2</li>
+      <li class="list-group-item">Menu 3</li>
+      <li class="list-group-item">Menu 4</li>
+      <li class="list-group-item">Menu 5</li>
+      <li class="list-group-item">Menu 6</li>
+      <li class="list-group-item">Menu 7</li>
+      <li class="list-group-item">Menu 8</li>
+      <li class="list-group-item">Menu 9</li>
+      <li class="list-group-item">Menu 10</li>
+      <li class="list-group-item">Menu 11</li>
+      <li class="list-group-item">Menu 12</li>
+    </ul>
+  </div>
+
+  <!-- Main Content -->
+  <div class="content">
+    <h2>Main Content</h2>
+    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+    <p>Scroll down for more content...</p>
+    <div style="height:1500px;"></div>
+    <p>End of content</p>
+  </div>
+</div>
+
+</body>
+</html>
+
+
+
+=================
+
+docker build -t webadmin:prod .
+docker run -e FLASK_SECRET_KEY="$FLASK_SECRET_KEY" -e DATABASE_URL="$DATABASE_URL" -p 5000:5000 webadmin:prod
+
+
+
+
+
+# POC Review & Fix Plan — Web_admin_python
+
+**Quick summary (top immediate risks found):**
+
+1. Repository contains a full Python virtual environment (`Web_admin_python/drop/Lib/...`) and a `.env` file with secrets (DB password, SECRET_KEY). **Security risk & bloat**.
+2. Hard-coded `app.secret_key = "secret_k$y"` and `config.py` default SECRET_KEY. Secrets are in repo and in `.env`.
+3. Password hashing uses `hashlib.sha256` (insufficient). Use Argon2/Bcrypt/Passlib.
+4. Dockerfile copies full repo and site-packages and doesn't use a non-root user or `.dockerignore`.
+5. No CSRF protection, limited input validation, file-upload size limits, or rate-limiting.
+6. Site-packages/venv committed to repository (huge noise). Remove it and use `requirements.txt`.
+
+---
+
+## How I analyzed the project (concise)
+
+I inspected the `Web_admin_python` tree inside the zip you uploaded. Relevant files I checked: `app.py`, `config.py`, `db.py`, `mobile_app.py`, `Dockerfile`, `.env`, and `Procfile`. I also discovered a `drop/Lib/site-packages` directory (a full environment) inside the repo.
+
+---
+
+# Recommended phased plan (high-level)
+
+I split the work into phases so you can follow and check in-between. Each phase contains small file-level changes and priorities.
+
+## Phase 0 — Repo hygiene (**do first**, high priority)
+
+**Why:** remove secrets, decrease repo size, and make repo safe to share.
+
+**Steps:**
+
+1. **Remove committed virtualenv and other large generated files**
+
+   * Remove the `Web_admin_python/drop/` folder entirely from the repo. It's a Python environment and should never be committed.
+   * Add `.gitignore` entries for `drop/`, `venv/`, `.env`, `__pycache__/`, and other artifacts.
+
+2. **Remove `.env` from the repo and rotate secrets**
+
+   * Delete `Web_admin_python/.env` from the repository history (see notes below about history rewrite).
+   * Create a `Web_admin_python/.env.example` with placeholder values and add `.env` to `.gitignore`.
+
+3. **Rotate all exposed secrets**
+
+   * The `.env` contains `DB_PASSWORD=MsqL@2025!` and `SECRET_KEY=secret_k$y`. These values must be rotated in database and application configuration where applicable.
+
+4. **Add `.dockerignore`** to avoid packaging local artifacts into the image.
+
+**Files to change / create in Phase 0:**
+
+* Delete: `Web_admin_python/drop/` (remove from repo)
+* Delete: `Web_admin_python/.env` (remove file and history)
+* Create: `Web_admin_python/.gitignore` — suggested content shown below
+* Create: `Web_admin_python/.env.example` — suggested content shown below
+* Create: `Web_admin_python/.dockerignore` — suggested content shown below
+
+**Sample `.gitignore`** (`Web_admin_python/.gitignore`):
+
+```gitignore
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# virtualenvs
+drop/
+venv/
+.venv/
+
+# env files
+.env
+.env.local
+
+# OS files
+.DS_Store
+
+# Docker
+.dockerignore
+
+# logs
+*.log
+```
+
+**Sample `.env.example`** (`Web_admin_python/.env.example`):
+
+```env
+# copy to .env locally and fill in
+DB_HOST=localhost
+DB_USER=your_db_user
+DB_PASSWORD=your_db_password
+DB_NAME=your_db_name
+SECRET_KEY=replace-with-a-very-long-random-string
+FLASK_ENV=production
+```
+
+**Sample `.dockerignore`** (`Web_admin_python/.dockerignore`):
+
+```dockerignore
+drop/
+__pycache__/
+*.pyc
+.env
+*.log
+.git
+```
+
+**Notes on history cleanup:**
+
+* Because secrets are present in the repository history, use `git filter-repo` (preferred) or `git filter-branch` to scrub secrets and the `drop/` folder from history. After rewriting history, force-push to origin and coordinate with team to re-clone.
+
+---
+
+## Phase 1 — Immediate security fixes (high priority)
+
+**Why:** hard-coded secrets and weak password hashing are immediate vulnerabilities.
+
+### 1.1 Move SECRET_KEY out of source; read from environment
+
+**Files changed:** `Web_admin_python/config.py`, `Web_admin_python/app.py`
+
+**Why:** `app.secret_key` is set to an insecure hard-coded value in `app.py` and `config.py` provides a default. This allows session forgery and should never be hard-coded.
+
+**Exact change (replace existing secret handling):**
+
+**Edit `Web_admin_python/config.py`** — locate the `SecurityConfig` class and replace it with this:
+
+```python
+# Web_admin_python/config.py (partial)
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
+class SecurityConfig:
+    """Security related configuration.
+    Reads values from environment and refuses to run without SECRET_KEY in production.
+    """
+    SECRET_KEY = os.getenv('SECRET_KEY')  # MUST be set in production
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SECURE = os.getenv('FLASK_ENV') == 'production'
+    SESSION_COOKIE_SAMESITE = 'Lax'
+
+    @staticmethod
+    def validate():
+        if os.getenv('FLASK_ENV') == 'production' and not SecurityConfig.SECRET_KEY:
+            raise RuntimeError('Missing SECRET_KEY environment variable for production')
+
+# call validation when config is imported in production
+SecurityConfig.validate()
+```
+
+**Edit `Web_admin_python/app.py`** — remove the hard-coded `app.secret_key = "secret_k$y"` and instead load the config object:
+
+```python
+# Web_admin_python/app.py (near app = Flask(__name__))
+from config import SecurityConfig
+
+app = Flask(__name__)
+app.config.from_object(SecurityConfig)
+```
+
+This ensures the secret is not in source and the app will fail to start in production without the proper env var.
+
+### 1.2 Remove `.env` from repo and add `.env.example` (done in Phase 0)
+
+### 1.3 Password hashing — use Argon2 or Bcrypt
+
+**Files changed:** `Web_admin_python/mobile_app.py` and any place that currently uses `hashlib.sha256`.
+
+**Why:** `hashlib.sha256` is fast and unsalted by default which makes it easier for attackers to brute-force. Use adaptive hashing (Argon2 or Bcrypt) provided by `passlib`.
+
+**Install:** add `passlib[argon2]` to `requirements.txt`.
+
+**Replace code snippet** (example in `mobile_app.py`):
+
+```python
+# old (unsafe)
+# hashed = hashlib.sha256(password.encode()).hexdigest()
+
+# new (safe) — using passlib
+from passlib.hash import argon2
+
+hashed = argon2.hash(password)
+# verification: argon2.verify(plain_password, hashed)
+```
+
+**Notes:** Argon2 parameters can be tuned for CPU/memory hardness. Use sensible defaults.
+
+### 1.4 CSRF protection and secure headers
+
+**Files changed:** `Web_admin_python/app.py` (and update requirements)
+
+**What to add (example):**
+
+```python
+# add to top of app creation
+from flask_wtf import CSRFProtect
+from flask_talisman import Talisman
+
+csrf = CSRFProtect()
+# configure Talisman to add secure headers
+# example CSP can be strict or relaxed depending on your frontend requirements
+csp = {
+    'default-src': ['\'self\'']
+}
+
+# after app = Flask(...)
+csrf.init_app(app)
+Talisman(app, content_security_policy=csp, force_https=True)
+```
+
+**Why:** CSRF mitigates cross-site request forgery on form submissions; Talisman adds secure headers like HSTS, X-Frame-Options, etc.
+
+### 1.5 File upload hardening
+
+**Files changed:** `Web_admin_python/app.py`
+
+**Fixes to apply:**
+
+* Add `app.config['MAX_CONTENT_LENGTH']` (limit size e.g. 5MB)
+* Ensure `UPLOAD_FOLDER` uses an absolute path joined with `os.path.join` and not user-controlled input
+* Re-validate file type by checking MIME type server-side (e.g., using `python-magic` or Pillow to open images) not only the extension.
+* Use `werkzeug.utils.secure_filename` (already used) and write files to a directory outside of the web-root if possible or serve via controlled URL endpoints.
+
+**Example:**
+
+```python
+# app.py additions
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5 MB
+UPLOAD_BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), 'uploads'))
+app.config['UPLOAD_FOLDER'] = UPLOAD_BASE
+os.makedirs(UPLOAD_BASE, exist_ok=True)
+
+# in upload route
+file = request.files.get('category_file')
+if file:
+    filename = secure_filename(file.filename)
+    # server-side content check — attempt to open with Pillow for images
+    from PIL import Image
+    try:
+        img = Image.open(file.stream)
+        img.verify()
+    except Exception:
+        flash('Invalid image file', 'danger')
+        return redirect(request.url)
+    # seek back to start and save
+    file.stream.seek(0)
+    save_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+    file.save(save_path)
+```
+
+**Why:** File extension checks alone are insufficient. Also limit upload size to prevent DoS.
+
+### 1.6 Rate limiting and brute-force protection
+
+**Files changed:** new dependency + initialization in `app.py`.
+
+Add `Flask-Limiter` and apply sane rate limits on auth endpoints: e.g. 5 attempts / 10 minutes per IP for login.
+
+**Example:**
+
+```python
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+limiter.init_app(app)
+
+# on login route
+@app.route('/login', methods=['POST'])
+@limiter.limit('5 per 10 minutes')
+def login():
+    ...
+```
+
+---
+
+## Phase 2 — Code hygiene, quality and anti-pattern fixes (med priority)
+
+**Why:** improve maintainability and reduce future bugs.
+
+### 2.1 Remove prints, use structured logging
+
+**Files:** `app.py`, `mobile_app.py`, other modules.
+
+**Change:** replace `print()` and ad-hoc logging with configured `logging` in `config.py`, and use `logger = logging.getLogger(__name__)` elsewhere. Provide a `LOG_LEVEL` environment variable.
+
+**Sample logging config** in `config.py`:
+
+```python
+import logging
+LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
+logging.basicConfig(level=LOG_LEVEL)
+```
+
+### 2.2 Move DB access into a small helper/wrapper or use SQLAlchemy
+
+**Files:** `db.py` currently exposes a connection function; recommend either:
+
+* **Short term:** keep `get_db_connection()` but always use a context manager and ensure `close()` in `finally`, and move repeated SQL into parametrized queries (most of `app.py` already uses params).
+* **Long term (recommended):** migrate to `Flask-SQLAlchemy` + `Flask-Migrate` to get connection pooling, safer queries (ORM) and migrations.
+
+**Example change (short-term)**: replace raw cursor usage with context manager in `db.py`:
+
+```python
+# db.py
+def get_db_connection():
+    return pymysql.connect(...)
+
+# usage in routes
+conn = get_db_connection()
+try:
+    with conn.cursor() as cursor:
+        cursor.execute("SELECT ...", (param,))
+        result = cursor.fetchall()
+finally:
+    conn.close()
+```
+
+### 2.3 Where SQL is constructed, ensure parameterized queries
+
+I audited `app.py` and `mobile_app.py`: most SQL calls already use `%s` placeholders and tuples — good. Keep this pattern everywhere. Avoid building SQL via string concatenation or `.format()`.
+
+### 2.4 Add unit tests and API tests
+
+**Files to add:** `tests/test_basic.py`, add `pytest` to `requirements.txt`.
+
+**Example minimal test** (`tests/test_home.py`):
+
+```python
+import pytest
+from app import app
+
+@pytest.fixture
+def client():
+    app.config['TESTING'] = True
+    with app.test_client() as c:
+        yield c
+
+def test_index(client):
+    rv = client.get('/')
+    assert rv.status_code == 200
+```
+
+### 2.5 Linting, formatting and pre-commit hooks
+
+**Files to add:** `.pre-commit-config.yaml` with hooks for `black`, `isort`, and `flake8`.
+
+```yaml
+repos:
+  - repo: https://github.com/psf/black
+    rev: 24.1.0
+    hooks:
+      - id: black
+  - repo: https://github.com/PyCQA/flake8
+    rev: 6.0.0
+    hooks:
+      - id: flake8
+```
+
+---
+
+## Phase 3 — Performance & stability (low/medium priority)
+
+**Why:** improve response times and reduce resource usage.
+
+### 3.1 Caching
+
+* Add `Flask-Caching` with Redis backend for expensive queries or rarely-changing pages. Cache lookups for list endpoints.
+* Example: `from flask_caching import Cache`; configure `CACHE_TYPE='redis'` via env var.
+
+### 3.2 Connection pooling and DB indexes
+
+* If using SQLAlchemy, pooling is built-in. If keeping PyMySQL, consider using a connection pool such as `pymysqlpool` or switch to `SQLAlchemy`.
+* Make sure frequently filtered columns are indexed (review `drop.sql` and `CREATE INDEX` usage).
+
+### 3.3 Asynchronous background jobs
+
+* For long-running tasks (file processing, image transformations), offload to background worker (Celery + Redis or RQ) instead of blocking Flask worker.
+
+### 3.4 Static assets
+
+* Serve static files via Nginx (not Flask) in production; compress and set long cache headers.
+
+---
+
+## Phase 4 — Deployment readiness (CI/CD + containers)
+
+**Why:** reproducible deploys, secure images, and automated checks.
+
+### 4.1 Docker improvements (edit `Web_admin_python/Dockerfile`)
+
+**Problems found:** the current Dockerfile uses a multi-stage build but copies the repository including `drop/` and site-packages. It installs `requirements.txt` in the build stage but then copies everything into runtime image which may reintroduce secrets and venv files.
+
+**Recommended Dockerfile** (replace existing `Web_admin_python/Dockerfile`):
+
+```dockerfile
+# Web_admin_python/Dockerfile (replace)
+FROM python:3.11-slim AS builder
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY requirements.txt ./
+RUN apt-get update && apt-get install -y build-essential libpq-dev --no-install-recommends \
+    && pip install --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt \
+    && apt-get purge -y build-essential && rm -rf /var/lib/apt/lists/*
+
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1
+COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY . /app
+# create app user
+RUN addgroup --system app && adduser --system --ingroup app app
+USER app
+EXPOSE 5000
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5000", "app:app"]
+```
+
+**Also add:** `Web_admin_python/.dockerignore` (see Phase 0)
+
+### 4.2 Add CI (GitHub Actions) to run tests, lint, and build image
+
+**Create:** `.github/workflows/ci.yml` with steps:
+
+* checkout
+* set up Python
+* install requirements
+* run `flake8`/`black --check`
+* run `pytest`
+* optionally build Docker image and push on `main` branch.
+
+**Sample (concise)**: a minimal GitHub Action will be provided in the document.
+
+### 4.3 Use Gunicorn best practices
+
+* Add a `gunicorn.conf.py` to set worker class (`gthread` or `gevent`) if using async tasks, set timeout and keepalive, and max requests.
+* Run with `--access-logfile -` and `--error-logfile -` to capture logs to standard out.
+
+### 4.4 Secrets management
+
+* Use environment variables in the deployment platform (Heroku, DigitalOcean App Platform, Kubernetes Secrets). For Docker Compose, use `.env` or secrets files (do not store .env in VCS).
+
+---
+
+## Phase 5 — Long-term refactor (low priority)
+
+**Why:** further reduce technical debt and improve maintainability.
+
+* Migrate to `Flask-SQLAlchemy` + `Flask-Migrate`.
+* Split `app.py` into `app/__init__.py`, `app/routes/*.py`, `app/models/*.py` to follow package layout.
+* Use Blueprints for admin and API (you already have `mobile_app.py` blueprint, split other routes similarly).
+* Add typed interfaces and consider `mypy` for static type checking.
+
+---
+
+# File-level suggestions and exact patches (concrete)
+
+Below are direct, small patches you can apply right away. I focused on the highest-impact files I inspected.
+
+### 0. Remove secrets from `.env` (delete file from repo)
+
+**Action:** delete `Web_admin_python/.env` from the repository and replace with `.env.example` (see Phase 0 sample).
+
+### 1. `Web_admin_python/config.py` — read SECRET_KEY from env and validate
+
+**Replace the `SecurityConfig` block with the code shown in Phase 1.1** (exact snippet provided above).
+
+### 2. `Web_admin_python/app.py` — replace hard-coded secret and add CSRF/Talisman/limits
+
+**Patch (apply near top of file after creating `app`)** — **Replace** the lines
+
+```python
+app = Flask(__name__)
+app.register_blueprint(mobile_bp)
+app.secret_key = "secret_k$y"
+app.config['UPLOAD_FOLDER'] = 'static/images'
+```
+
+**with**:
+
+```python
+app = Flask(__name__)
+app.register_blueprint(mobile_bp)
+# load production-safe config
+from config import SecurityConfig
+app.config.from_object(SecurityConfig)
+
+# file upload limits and upload folder
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5 MB
+UPLOAD_BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), 'uploads'))
+app.config['UPLOAD_FOLDER'] = UPLOAD_BASE
+os.makedirs(UPLOAD_BASE, exist_ok=True)
+
+# security extensions
+from flask_wtf import CSRFProtect
+from flask_talisman import Talisman
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+
+csrf = CSRFProtect()
+csrf.init_app(app)
+
+Talisman(app)
+
+limiter = Limiter(key_func=get_remote_address)
+limiter.init_app(app)
+```
+
+**Why:** this removes the hard-coded secret and adds server-side protections.
+
+### 3. `Web_admin_python/mobile_app.py` — use passlib Argon2 for passwords
+
+**Find** this code (old):
+
+```python
+hashed = hashlib.sha256(password.encode()).hexdigest()
+```
+
+**Replace with:**
+
+```python
+from passlib.hash import argon2
+hashed = argon2.hash(password)
+```
+
+**Also update verification** (where you compare stored password):
+
+```python
+# old
+if stored_hash == hashlib.sha256(password.encode()).hexdigest():
+    ...
+
+# new
+if argon2.verify(password, stored_hash):
+    ...
+```
+
+**Why:** Argon2 is an adaptive, salted, and slow hash that defends well against brute-force.
+
+### 4. `Web_admin_python/Dockerfile` — replace with safer multi-stage build (see Phase 4.1)
+
+**Why:** Avoid copying local venv and secrets into the container. Use minimal footprint and non-root user.
+
+### 5. `Web_admin_python/db.py` — ensure safe connection usage
+
+**Suggestion:** Ensure `get_db_connection()` returns a connection and that all callers use a `try/finally` or `with conn.cursor()` pattern and `conn.close()` in `finally`.
+
+**Example usage pattern change:**
+
+```python
+conn = get_db_connection()
+try:
+    with conn.cursor() as cursor:
+         cursor.execute("SELECT ...", (param,))
+         rows = cursor.fetchall()
+finally:
+    conn.close()
+```
+
+**Why:** avoid leaking DB connections.
+
+### 6. Add `requirements.txt` safety and pin versions
+
+**Action:** make sure `requirements.txt` lists pinned versions (no `==` ranges that are ambiguous). Add security-focused packages: `passlib[argon2]`, `flask-wtf`, `flask-talisman`, `flask-limiter`, `flask-caching` (optional), `pytest`, `flake8`, `black`.
+
+Example additions:
+
+```
+passlib[argon2]==1.8.0
+Flask-WTF==1.1.1
+Flask-Talisman==1.0.0
+Flask-Limiter==2.6.0
+Flask-Caching==2.0.2
+pytest==7.4.0
+black==24.3.0
+flake8==6.1.0
+```
+
+---
+
+# Quick checklist (what you can do now — prioritized)
+
+1. **Remove** `Web_admin_python/drop/` and `.env` from repo and rotate secrets.
+2. **Apply** `config.py` change so `SECRET_KEY` is read from env.
+3. **Replace** `app.secret_key` usage with `app.config.from_object(SecurityConfig)`.
+4. **Add** `passlib[argon2]` and replace `sha256` hashing.
+5. **Add** CSRF protection and Talisman to `app.py`.
+6. **Add** `.gitignore` and `.dockerignore` and improve `Dockerfile`.
+7. **Add** tests (pytest) and a CI workflow to run tests and linters.
+
+---
+
+# Final notes and next steps I can help with (pick any, I will produce exact patches)
+
+* I can generate exact `git` commands to rewrite history and remove secrets (I will include commands and warnings).
+* I can produce a ready-to-run `Dockerfile`, `.dockerignore`, `gunicorn.conf.py` and `nginx.conf` for production.
+* I can scaffold `Flask-SQLAlchemy` migration steps if you want to migrate off raw PyMySQL.
+* I can create a `GitHub Actions` workflow (`.github/workflows/ci.yml`) with linting, tests and Docker build.
+
+---
+
+If you'd like, tell me which of the "next steps" above you'd like me to produce first (for example: a ready-to-run Dockerfile and .dockerignore, or the code patches to switch to Argon2 and CSRF). I will include exact file contents and show diffs you can apply.
+
+*End of report.*

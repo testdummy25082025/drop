@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+   {% include 'include/head.html' %}
+   <title>Settings</title>
+</head>
+<body>
+   <div id="layout-wrapper">
+      {% include 'include/inside.html' %}
+      {% include 'include/sidebar.html' %}
+
+      <div class="main-content">
+         <div class="page-content">
+            <div class="container-fluid">
+               <div class="row">
+                  <div class="col-lg-12">
+                     <div class="card">
+                        <div class="card-body">
+                           {% with messages = get_flashed_messages(with_categories=true) %}
+                              {% if messages %}
+                              <div class="flash-container">
+                                 {% for category, message in messages %}
+                                 <div class="flash-message {{ category }}">
+                                    {{ message }}
+                                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                                 </div>
+                                 {% endfor %}
+                              </div>
+                              {% endif %}
+                           {% endwith %}
+
+                           <h4 class="card-title mb-4">List Settings</h4>
+                           <form method="POST" enctype="multipart/form-data" action="{{ url_for('list-settings') }}">
+                              <div class="row">
+                                 <div class="form-group col-md-3">
+                                    <label>Website Name</label>
+                                    <input type="text" name="webname" class="form-control" value="{{ setting.webname }}" required>
+                                 </div>
+                                 <div class="form-group col-md-3">
+                                    <label>Website Image</label>
+                                    <input type="file" name="weblogo" class="form-control">
+                                    {% if settings.weblogo %}
+                                            <td><img src="{{ setting.weblogo }}" width="60" /></td>
+                                    {% endif %}
+                                 </div>
+                                 <div class="form-group col-md-3">
+                                    <label>Timezone</label>
+                                    <select name="timezone" class="form-control" required>
+                                       <option value="">Select Timezone</option>
+                                       {% for tz in timezones %}
+                                       <option value="{{ tz }}" {% if setting.timezone == tz %}selected{% endif %}>{{ tz }}</option>
+                                       {% endfor %}
+                                    </select>
+                                 </div>
+                                 <div class="form-group col-md-3">
+                                    <label>Currency</label>
+                                    <input type="text" name="currency" class="form-control" value="{{ setting.currency }}" required>
+                                 </div>
+
+                                 <div class="form-group col-md-3">
+                                    <label>Minimum Payout for Delivery Boy</label>
+                                    <input type="text" name="pdboy" class="form-control" value="{{ setting.pdboy }}" required>
+                                 </div>
+                                 <div class="form-group col-md-3">
+                                    <label>Google Map Key</label>
+                                    <input type="text" name="gkey" class="form-control" value="{{ setting.gkey }}" required>
+                                 </div>
+
+                                 <div class="form-group col-md-3">
+                                    <label>Movers Vehicle Type</label>
+                                    <select name="vehiid" class="form-control" required>
+                                       <option value="">Select Vehicle</option>
+                                       {% for vehicle in vehicles %}
+                                       <option value="{{ vehicle.id }}" {% if setting.vehiid == vehicle.id %}selected{% endif %}>{{ vehicle.title }}</option>
+                                       {% endfor %}
+                                    </select>
+                                 </div>
+
+                                 <div class="form-group col-md-3">
+                                    <label>Courier Vehicle Type</label>
+                                    <select name="couvid" class="form-control" required>
+                                       <option value="">Select Vehicle</option>
+                                       {% for vehicle in vehicles %}
+                                       <option value="{{ vehicle.id }}" {% if setting.couvid == vehicle.id %}selected{% endif %}>{{ vehicle.title }}</option>
+                                       {% endfor %}
+                                    </select>
+                                 </div>
+
+                                 <div class="form-group col-md-6">
+                                    <label>Parcel Kg Limit</label>
+                                    <input type="text" name="kglimit" class="form-control" value="{{ setting.kglimit }}" required>
+                                 </div>
+                                 <div class="form-group col-md-6">
+                                    <label>Per Kg Price</label>
+                                    <input type="text" name="kgprice" class="form-control" value="{{ setting.kgprice }}" required>
+                                 </div>
+
+                                 <div class="form-group col-md-6">
+                                    <label>Support Email</label>
+                                    <input type="email" name="semail" class="form-control" value="{{ setting.semail }}" required>
+                                 </div>
+                                 <div class="form-group col-md-6">
+                                    <label>Support Mobile</label>
+                                    <input type="text" name="smobile" class="form-control" value="{{ setting.smobile }}" required>
+                                 </div>
+
+                                 <div class="form-group col-md-6">
+                                    <label>Onesignal App ID (User)</label>
+                                    <input type="text" name="one_key" class="form-control" value="{{ setting.one_key }}" required>
+                                 </div>
+                                 <div class="form-group col-md-6">
+                                    <label>Onesignal REST API Key (User)</label>
+                                    <input type="text" name="one_hash" class="form-control" value="{{ setting.one_hash }}" required>
+                                 </div>
+                                 <div class="form-group col-md-6">
+                                    <label>Onesignal App ID (Delivery)</label>
+                                    <input type="text" name="d_key" class="form-control" value="{{ setting.d_key }}" required>
+                                 </div>
+                                 <div class="form-group col-md-6">
+                                    <label>Onesignal REST API Key (Delivery)</label>
+                                    <input type="text" name="d_hash" class="form-control" value="{{ setting.d_hash }}" required>
+                                 </div>
+
+                                 <div class="form-group col-md-6">
+                                    <label>Signup Credit</label>
+                                    <input type="text" name="scredit" class="form-control" value="{{ setting.scredit }}" required>
+                                 </div>
+                                 <div class="form-group col-md-6">
+                                    <label>Refer Credit</label>
+                                    <input type="text" name="rcredit" class="form-control" value="{{ setting.rcredit }}" required>
+                                 </div>
+
+                                 <div class="form-group col-md-4">
+                                    <label>SMS Type</label>
+                                    <select name="sms_type" class="form-control" required>
+                                       <option value="">Select</option>
+                                       <option value="Msg91" {% if setting.sms_type == 'Msg91' %}selected{% endif %}>Msg91</option>
+                                       <option value="Twilio" {% if setting.sms_type == 'Twilio' %}selected{% endif %}>Twilio</option>
+                                    </select>
+                                 </div>
+
+                                 <div class="form-group col-md-4">
+                                    <label>Msg91 Auth Key</label>
+                                    <input type="text" name="auth_key" class="form-control" value="{{ setting.auth_key }}">
+                                 </div>
+                                 <div class="form-group col-md-4">
+                                    <label>Msg91 OTP Template ID</label>
+                                    <input type="text" name="otp_id" class="form-control" value="{{ setting.otp_id }}">
+                                 </div>
+
+                                 <div class="form-group col-md-4">
+                                    <label>Twilio SID</label>
+                                    <input type="text" name="acc_id" class="form-control" value="{{ setting.acc_id }}">
+                                 </div>
+                                 <div class="form-group col-md-4">
+                                    <label>Twilio Auth Token</label>
+                                    <input type="text" name="auth_token" class="form-control" value="{{ setting.auth_token }}">
+                                 </div>
+                                 <div class="form-group col-md-4">
+                                    <label>Twilio Number</label>
+                                    <input type="text" name="twilio_number" class="form-control" value="{{ setting.twilio_number }}">
+                                 </div>
+
+                                 <div class="form-group col-md-4">
+                                    <label>OTP Required on Signup?</label>
+                                    <select name="otp_auth" class="form-control" required>
+                                       <option value="Yes" {% if setting.otp_auth == 'Yes' %}selected{% endif %}>Yes</option>
+                                       <option value="No" {% if setting.otp_auth == 'No' %}selected{% endif %}>No</option>
+                                    </select>
+                                 </div>
+                                 
+                                 <div class="form-group col-12 mt-3">
+                                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                                 </div>
+                              </div>
+                           </form>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+   {% include 'include/lundryfoot.html' %}
+</body>
+</html>

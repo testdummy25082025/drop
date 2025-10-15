@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>vehicle</title>
+</head>
+<body>
+
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+              <h4 class="mb-3">Vehicle </h4>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-container">
+                   {% for category, message in messages %}
+                   <div class="flash-message {{ category }}">
+                    {{ message }}
+                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                   </div>
+                  {% endfor %}
+                </div>
+               {% endif %}
+               {% endwith %}
+
+                                                            <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                                               <div>
+                                                <label>
+                                                 Show
+                                                  <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                                   <option value="10">10</option>
+                                                   <option value="25">25</option>
+                                                   <option value="50">50</option>
+                                                   <option value="100">100</option>
+                                                  </select>
+                                                  entries
+                                                </label>
+                                               </div>
+                                             <div>
+                                    <label>Search:
+                                    <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search categories...">
+                                    </label>
+                                 </div>
+                              </div>
+
+
+
+                              
+
+               
+
+               <!-- Add Coupon Button -->
+               <button class="btn btn-sm btn-primary text-white mb-3" data-bs-toggle="modal" data-bs-target="#addVehicleModal"
+>
+                   <i data-feather="plus"></i> Add Vechicle
+               </button>
+               <!-- Add Vehicle Modal -->
+               <div class="modal fade" id="addVehicleModal" tabindex="-1" aria-labelledby="addVehicle" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                        <div class="modal-content custom-modal-border">
+
+                           <div class="modal-header">
+                                <h5 class="modal-title" id="addVehicle">Add Vehicle</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <div class="modal-body">
+                                <form method="POST" enctype="multipart/form-data" action="{{ url_for('add_vehicle') }}">
+
+                                   <div class="row">
+                                       <div class="form-group col-md-6 mb-3">
+                                          <label for="vtitle">Vehicle Title*</label>
+                                             <input type="text" class="form-control" id="vtitle" name="vtitle" required>
+                                        </div>
+
+                                        <div class="form-group col-md-6 mb-3">
+                                              <label for="cat_img">Upload Vehicle Image * (max 64KB)</label>
+                                             <input type="file" class="form-control" id="cat_img" name="cat_img" accept="image/*" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                         <div class="form-group col-md-3 mb-3">
+                                             <label for="ukms">Base Delivery Distance*</label>
+                                             <input type="text" class="form-control" id="ukms" name="ukms" required>
+                                         </div>
+
+                                        <div class="form-group col-md-3 mb-3">
+                                             <label for="uprice">Base Delivery Charge*</label>
+                                             <input type="text" class="form-control" id="uprice" name="uprice" required>
+                                        </div>
+
+                                        <div class="form-group col-md-3 mb-3">
+                                            <label for="aprice">Extra Delivery Charge*</label>
+                                            <input type="text" class="form-control" id="aprice" name="aprice" required>
+                                        </div>
+
+                                       <div class="form-group col-md-3 mb-3">
+                                         <label for="ttime">Time Taken per 1 Km (mins)*</label>
+                                         <input type="text" class="form-control" id="ttime" name="ttime" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="form-group col-md-4 mb-3">
+                                           <label for="status">Status*</label>
+                                             <select class="form-control" id="status" name="status" required>
+                                                <option value="1">Publish</option>
+                                                <option value="0">Unpublish</option>
+                                             </select>
+                                        </div>
+
+                                        <div class="form-group col-md-4 mb-3">
+                                           <label for="capcity">Vehicle Capacity*</label>
+                                           <input type="text" class="form-control" id="capcity" name="capcity" required>
+                                        </div>
+
+                                        <div class="form-group col-md-4 mb-3">
+                                             <label for="size">Vehicle Size*</label>
+                                             <input type="text" class="form-control" id="size" name="size" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group mb-3">
+                                        <label for="cdesc">Vehicle Description*</label>
+                                        <textarea class="form-control" id="cdesc" name="cdesc" rows="4" required></textarea>
+                                    </div>
+
+                                 <div class="mt-3">
+                                    <button type="submit" class="btn btn-primary">Add Vehicle</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                </div>
+                            </form>
+                         </div>
+
+                    </div>
+                </div>
+            </div>
+
+               <!-- list Table -->
+             <div class="table-responsive mb-5">
+               <table class="table table-bordered" id="vehicleTable">
+                 <thead>
+                      <tr>
+                          <th>Sr. No.</th>
+                          <th>Title</th>
+                          <th>Image</th>
+                          <th>Capacity</th>
+                          <th>Size</th>
+                          <th>Time</th>
+                          <th>Status</th>
+                          <th>Action</th>
+                      </tr>
+                 </thead>
+             <tbody>
+                    {% for v in vehicles %}
+                    <tr>
+                      <td>{{ loop.index }}</td>
+                      <td>{{ v.title or 'N/A' }}</td>
+                      <td>
+                          {% if v.img %}
+                            <img src="data:image/png;base64,{{ v.img }}" width="100" alt="Vehicle Image">
+                          {% else %}
+                             <img src="{{ url_for('static', filename='images/default_image.png') }}" width="100" alt="Default Image">
+                          {% endif %}
+                      </td>
+                      <td>{{ v.capacity or 'N/A' }}</td>
+                      <td>{{ v.size or 'N/A' }}</td>
+                      <td>{{ v.ttime or 'N/A' }}</td>
+                      <td>
+                        <span class="badge {% if v.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                          {% if v.status == 1 %}Publish{% else %}Unpublish{% endif %}
+                        </span>
+                      </td>    
+                    <td>
+                    <!-- Edit Button -->
+                    <button 
+                        class="btn btn-sm btn-primary" 
+                        data-bs-toggle="modal" 
+                        data-bs-target="#editVehicleModal{{ v.id }}">
+                        Edit
+                    </button>
+
+                    <!-- Delete Button -->
+                    <a href="{{ url_for('delete_vehicle', id=v.id) }}" 
+                       class="btn btn-sm btn-danger" 
+                       onclick="return confirm('Are you sure you want to delete this vehicle?');">
+                        Delete
+                    </a>
+                </td>
+            </tr>
+
+            <!-- Edit Modal -->
+            <div class="modal fade" id="editVehicleModal{{ v.id }}" tabindex="-1" aria-labelledby="editVehicleLabel{{ v.id }}" aria-hidden="true">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="editVehicleLabel{{ v.id }}">Edit Vehicle</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form method="POST" enctype="multipart/form-data" action="{{ url_for('edit_vehicle', id=v.id) }}">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="vehicle_title_{{ v.id }}">Vehicle Title</label>
+                                        <input type="text" class="form-control" id="vehicle_title_{{ v.id }}" name="vehicle_title" value="{{ v.title }}" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="vehicle_image_{{ v.id }}">Vehicle Image</label>
+                                        <input type="file" class="form-control" id="vehicle_image_{{ v.id }}" name="vehicle_image">
+                                        {% if v.img %}
+                                            <small>Current image shown in list</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label for="vehicle_capacity_{{ v.id }}">Capacity</label>
+                                        <input type="number" class="form-control" id="vehicle_capacity_{{ v.id }}" name="vehicle_capacity" min="1" value="{{ v.capacity }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="vehicle_size_{{ v.id }}">Size</label>
+                                        <input type="text" class="form-control" id="vehicle_size_{{ v.id }}" name="vehicle_size" value="{{ v.size }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="vehicle_time_{{ v.id }}">Time</label>
+                                        <input type="text" class="form-control" id="vehicle_time_{{ v.id }}" name="vehicle_time" value="{{ v.ttime }}" required>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label for="vehicle_status_{{ v.id }}">Status</label>
+                                        <select class="form-control" id="vehicle_status_{{ v.id }}" name="vehicle_status" required>
+                                            <option value="1" {% if v.status == 1 %}selected{% endif %}>Publish</option>
+                                            <option value="0" {% if v.status == 0 %}selected{% endif %}>Unpublish</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-primary">Update</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}   
+         </tbody>
+      </table>
+   </div>
+</div>
+    
+
+{% include 'include/lundryfoot.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+
+
+
+

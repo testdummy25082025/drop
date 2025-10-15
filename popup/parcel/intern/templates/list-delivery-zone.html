@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List Delivery Zone</title>
+</head>
+<body>
+
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+                <h4 class="mb-3">Delivery zone</h4>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-container">
+                            {% for category, message in messages %}
+                                <div class="flash-message {{ category }}">
+                                    {{ message }}
+                                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Table Controls -->
+                <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <label>
+                            Show
+                            <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            entries
+                        </label>
+                    </div>
+                    <div>
+                        <label>
+                            Search:
+                            <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search categories...">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Add Coupon Button -->
+                <button class="btn btn-sm btn-primary text-white mb-3" data-bs-toggle="modal" data-bs-target="#addCouponModal">
+                    <i data-feather="plus"></i> Add delivery-zone
+                </button>
+
+                <!-- Add Modal -->
+                <div class="modal fade" id="addCouponModal" tabindex="-1" aria-labelledby="addCoupon" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                        <div class="modal-content custom-modal-border">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="addCoupon">Add Zone</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <form method="POST" enctype="multipart/form-data" action="/add-delivery-zone" class="modal-body">
+                                <label class="card-title mb-4" for="zone_name">Zone Name *</label>
+                                <input type="text" class="form-control" id="zone_name" name="zone_name" placeholder="Enter Zone name" required />
+
+                                <label class="card-title mb-4" for="coordinates">Coordinates*</label>
+                                <input type="text" class="form-control" id="coordinates" name="coordinates" placeholder="Enter Coordinates" required />
+
+                                <label class="card-title mb-2" for="map-add">Map</label>
+                                <div id="map-add" class="form-control d-flex justify-content-center align-items-center text-muted" style="height: 400px; padding: 0;">
+                                    Map Coming Soon
+                                </div>
+
+                                <label class="card-title mb-4" for="zone_status">Zone Status*</label>
+                                <select class="form-control" id="zone_status" name="zone_status" required>
+                                    <option value="1">Publish</option>
+                                    <option value="0">Unpublish</option>
+                                </select>
+
+                                <div class="col-12 mt-3">
+                                    <button type="submit" class="btn btn-primary mb-2">Add Zone</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="categoryTable">
+                        <thead>
+                            <tr>
+                                <th>Sr. No.</th>
+                                <th>Zone ID</th>
+                                <th>Zone name</th>
+                                <th>Coordinates((lat, lon), (lat, lon),...)</th>
+                                <th>Zone Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for zone in delivery_zone %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ zone.id }}</td>
+                                <td>{{ zone.title }}</td>
+                                <td class="text-break" style="max-width: 300px;">{{ zone.coordinates }}</td>
+                                <td>
+                                    <span class="badge {% if zone.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                                        {% if zone.status == 1 %}Publish{% else %}Unpublish{% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editCouponModal{{ zone.id }}">
+                                        Edit
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Edit Modals -->
+                {% for zone in delivery_zone %}
+                <div class="modal fade" id="editCouponModal{{ zone.id }}" tabindex="-1" aria-labelledby="editCouponLabel{{ zone.id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="editCouponLabel{{ zone.id }}">Edit Zone</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form method="POST" enctype="multipart/form-data" action="/edit-delivery-zone/{{ zone.id }}">
+                                    <label class="card-title mb-4" for="zone_name_{{ zone.id }}">Zone Name *</label>
+                                    <input type="text" class="form-control" id="zone_name_{{ zone.id }}" name="zone_name"
+                                           placeholder="Enter Zone Name" value="{{ zone.title }}" required />
+
+                                    <label class="card-title mb-4" for="coordinates_{{ zone.id }}">Coordinates*</label>
+                                    <input type="text" class="form-control" id="coordinates_{{ zone.id }}" name="coordinates"
+                                           value="{{ zone.coordinates }}" placeholder="Enter Coordinates" required />
+
+                                    <label class="card-title mb-2" for="map-edit-{{ zone.id }}">Map</label>
+                                    <div id="map-edit-{{ zone.id }}" class="form-control d-flex justify-content-center align-items-center text-muted"
+                                         style="height: 400px; padding: 0;">
+                                        Map Coming Soon
+                                    </div>
+
+                                    <div class="mb-3 mt-4">
+                                        <label for="zone_status_{{ zone.id }}" class="form-label">Zone Status *</label>
+                                        <select class="form-control" id="zone_status_{{ zone.id }}" name="zone_status" required>
+                                            <option value="1" {% if zone.status == 1 %}selected{% endif %}>Publish</option>
+                                            <option value="0" {% if zone.status == 0 %}selected{% endif %}>Unpublish</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 mt-3">
+                                        <button type="submit" class="btn btn-primary mb-2">Update Zone</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'include/lundryfoot.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

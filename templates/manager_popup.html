@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List delivery manager</title>
+</head>
+<body>
+
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+              <h4 class="mb-3">Manager </h4>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="flash-container">
+                   {% for category, message in messages %}
+                   <div class="flash-message {{ category }}">
+                    {{ message }}
+                    <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                   </div>
+                  {% endfor %}
+                </div>
+               {% endif %}
+               {% endwith %}
+
+                                                            <div class="table-controls d-flex justify-content-between align-items-center mb-3">
+                                               <div>
+                                                <label>
+                                                 Show
+                                                  <select id="entriesSelect" onchange="updateTable()" class="form-select form-select-sm d-inline-block w-auto">
+                                                   <option value="10">10</option>
+                                                   <option value="25">25</option>
+                                                   <option value="50">50</option>
+                                                   <option value="100">100</option>
+                                                  </select>
+                                                  entries
+                                                </label>
+                                               </div>
+                                             <div>
+                                    <label>Search:
+                                    <input type="text" id="searchInput" onkeyup="filterTable()" class="form-control form-control-sm d-inline-block w-auto" placeholder="Search categories...">
+                                    </label>
+                                 </div>
+                              </div>
+
+
+
+                              
+
+               
+
+               <!-- Add Coupon Button -->
+               <button class="btn btn-sm btn-primary text-white mb-3" data-bs-toggle="modal" data-bs-target="#addCouponModal">
+                   <i data-feather="plus"></i> Add 
+               </button>
+
+               <!-- Add Coupon Modal (single) -->
+               <div class="modal fade" id="addCouponModal" tabindex="-1" aria-labelledby="addCoupon" aria-hidden="true">
+                   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                       <div class="modal-content custom-modal-border">
+
+                           <div class="modal-header">
+                               <h5 class="modal-title" id="addCoupon">Add </h5>
+                               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                           </div>
+
+                           <div class="modal-body">
+                             <form method="POST" enctype="multipart/form-data">
+  <!-- Name -->
+                               <div class="mb-3">
+                                 <label for="name" class="form-label">Zone Manager Name*</label>
+                                 <input type="text" class="form-control" id="name" name="name" required>
+                               </div>
+
+  <!-- Image -->
+                             <div class="mb-3">
+                                  <label for="profileimg" class="form-label">Profile Image (max 64KB)*</label>
+                                  <input type="file" class="form-control" id="profileimg" name="profileimg">
+                             </div>
+
+  <!-- Mobile -->
+                            <div class="mb-3">
+                                  <label for="mobile" class="form-label">Mobile Number*</label>
+                                  <input type="text" class="form-control" id="mobile" name="mobile" required>
+                             </div>
+
+  <!-- Email -->
+                            <div class="mb-3">
+                               <label for="email" class="form-label">Email Address*</label>
+                               <input type="email" class="form-control" id="email" name="email" required>
+                            </div>
+
+  <!-- Username -->
+                         <div class="mb-3">
+                               <label for="username" class="form-label">Username*</label>
+                               <input type="text" class="form-control" id="username" name="username" required>
+                        </div>
+
+  <!-- Password -->
+                       <div class="mb-3">
+                             <label for="password" class="form-label">Password*</label>
+                             <input type="password" class="form-control" id="password" name="password" required>
+                      </div>
+
+  <!-- Assign to Zone -->
+                     <div class="mb-3">
+                        <label for="dzone" class="form-label">Assign to Zone*</label>
+                         <select class="form-select" name="dzone" id="dzone" required>
+                             <option value="" disabled selected>Select zone</option>
+                             {% for zone in zones %}
+                                <option value="{{ zone.id }}">{{ zone.title }}</option>
+                             {% endfor %}
+                          </select>
+                     </div>
+
+  <!-- Status -->
+                     <div class="mb-3">
+                         <label for="status" class="form-label">Status</label>
+                         <select class="form-select" name="status" id="status" required>
+                               <option value="1">Publish</option>
+                               <option value="0">UnPublish</option>
+                         </select>
+                     </div>
+
+  <!-- Submit -->
+                     <div class="text-end">
+                          <button type="submit" class="btn btn-primary">Add Manager</button>
+                     </div>
+                    </form>
+
+                            </div>
+                       </div>
+                   </div>
+               </div>
+
+               <!-- Coupons Table -->
+               <div class="table-responsive">
+                   <table class="table table-bordered" id="categoryTable">
+                       <thead>
+                           <tr>
+                               <th>Sr. No.</th>
+                               <th>Zone Manager Name</th>
+                               <th>Profile Image</th>
+                               <th>Assign Manager Zone</th>
+                               <th>Zone id</th>
+                               <th>Status</th>
+                               <th>Action</th>
+                           </tr>
+                       </thead>
+                                    <tbody>
+                                       {% for manager in managers %}
+                                       <tr>
+                                          <td>{{ loop.index }}</td>
+                                          <td>{{ manager.name }}</td>
+                                          <td>
+                                             {% if manager.profileimg %}
+                                             <img src="data:image/png;base64,{{ manager.profileimg }}" width="100">
+                                             {% else %}
+                                             <img src="{{ url_for('static', filename='images/default_image.png') }}" width="100">
+                                             {% endif %}
+                                          </td>
+                                          <td>{{ manager.zone_title }}</td>
+                                          <td>{{manager.id}}</td>
+                                          <td>
+                                             <span class="badge {% if manager.status == 1 %}bg-success{% else %}bg-danger{% endif %}">
+                                             {% if manager.status == 1 %}Publish{% else %}Unpublish{% endif %}
+                                             </span>
+                                          </td>
+                                          <td>
+                                             <button 
+                                           class="btn btn-sm btn-primary" 
+                                           data-bs-toggle="modal" 
+                                           data-bs-target="#editCouponModal{{ manager.id }}">
+                                           Edit
+                                       </button>
+                                       </td>
+                                       </tr>
+                                       <div class="modal fade" id="editCouponModal{{ manager.id }}" tabindex="-1" aria-labelledby="editCouponLabel{{ manager.id }}" aria-hidden="true">
+                                          <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                                               <div class="modal-content">
+                                                  <div class="modal-header">
+                                                    <h5 class="modal-title" id="editCouponLabel{{ manager.id }}">Edit </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                  </div>
+                                                  <div class="modal-body">
+                                                    <form method="POST" enctype="multipart/form-data" action="{{ url_for('edit_manager', id=manager.id) }}">
+                                                    <div class="mb-4">
+                                                      <label for="name">Zone Manager Name</label>
+                                                      <input type="text" class="form-control" id="name" name="name" value="{{ manager.name }}" required>
+                                                    </div>                                                                                                  
+                                                    <div class="mb-4">
+                                                      <label for="profileimg">Profile Image(max 64KB)</label>
+                                                      <input type="file" class="form-control" id="profileimg" name="profileimg" onchange="updateFileName(this)">
+                                                      <div class="file-name" id="file-name">{{ 'No file chosen' if not manager.profileimg else 'File selected' }}</div>
+                                                    </div>
+                                                    <div class="mb-4">
+                                                       <label for="mobile">Mobile Number</label>
+                                                       <input type="text" class="form-control" id="mobile" name="mobile" value="{{ manager.mobile }}" required>
+                                                    </div>
+                                                    <div class="mb-4">
+                                                     <label for="email">Email Address</label>
+                                                     <input type="text" class="form-control" id="email" name="email" value="{{ manager.email }}" required>
+                                                    </div>   
+                                                    <div class="mb-4">
+                                                       <label for="username">Username</label>
+                                                       <input type="text" class="form-control" id="username" name="username" value="{{ manager.username }}" required>
+                                                    </div>                                                                 
+                                                    <div class="mb-4">
+                                                       <label for="password">Password</label>
+                                                      <input type="text" class="form-control" id="password" name="password" value="{{ manager.password }}" required>
+                                                    </div>                                  
+                                                    <div class="mb-4">
+                                                       <label for="zone_id">Assign Zone</label>
+                                                       <select class="form-control" name="zone_id" required>
+                                                           <option value="" disabled>Select Zone</option>
+                                                           {% for zone in zones %}
+                                                           <option value="{{ zone.id }}" {% if manager.zone_id == zone.id %}selected{% endif %}>{{ zone.title }}</option>
+                                                           {% endfor %}
+                                                       </select>
+                                                    </div>
+                                                    <div class="mb-4">
+                                                       <label for="status">Status</label>
+                                                       <select class="form-control" id="status" name="status" required>
+                                                         <option value="1" {% if manager.status == 1 %}selected{% endif %}>Publish</option>
+                                                         <option value="0" {% if manager.status == 0 %}selected{% endif %}>Unpublish</option>
+                                                        </select>
+                                                    </div>
+                                               </form>
+                                           </div>
+                                       </div>
+                                   </div>
+                               </div>
+
+                                       {% endfor %}
+                                    </tbody>
+                   </table>
+               </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'include/lundryfoot.html' %}

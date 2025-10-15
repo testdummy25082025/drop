@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    {% include 'include/head.html' %}
+</head>
+
+<body>
+    <!-- Begin page -->
+    <div id="layout-wrapper">
+        {% include 'include/inside.html' %}
+
+        <!-- ========== Left Sidebar Start ========== -->
+        {% include 'include/sidebar.html' %}
+        <!-- Left Sidebar End -->
+
+        <!-- Start right Content here -->
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body">
+
+                                    <table id="example" class="table dt-responsive nowrap w-100">
+                                        <thead>
+                                            <tr>
+                                                <th>Sr No.</th>
+                                                <th>Order Id</th>
+                                                <th>Customer Name</th>
+                                                <th>Status</th>
+                                                <th>Zone</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for order in orders %}
+                                            <tr>
+                                                <td>{{ loop.index }}</td>
+                                                <td>{{ order.id }}</td>
+                                                <td>{{ order.customer_name }}</td>
+                                                <td>{{ order.dzone }}</td>
+                                                <td>
+                                                    <span class="badge rounded-pill bg-success font-size-12">
+                                                        {{ order.status }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <button class="preview_dss btn btn-primary"
+                                                        data-id="{{ order.id }}"
+                                                        data-toggle="modal"
+                                                        data-target="#myModal">
+                                                        Preview
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- end row -->
+
+                </div>
+                <!-- container-fluid -->
+            </div>
+            <!-- End Page-content -->
+
+        </div>
+        <!-- end main content-->
+
+    </div>
+
+    <!-- Transaction Modal -->
+    <div class="modal" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content gray_bg_popup">
+                <div class="modal-header">
+                    <h4>Order Preview</h4>
+                    <button type="button" class="close popup_open" data-bs-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body p_data">
+                    <!-- Order details will load here dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'include/lundryfoot.html' %}
+</body>
+
+</html>

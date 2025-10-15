@@ -1,0 +1,120 @@
+<!-- Order Details Template -->
+<div style="margin-left: auto; float: right;">
+    <button class="btn btn-primary text-right cmd" disabled><i class="fas fa-camera" aria-hidden="true"></i></button>
+    &nbsp;&nbsp;
+    <button class="btn btn-primary text-right cmd" disabled><i class="fas fa-file-pdf"></i></button>
+</div>
+
+<div id="divprint">
+    <div class="card-body bg-white mb-2">
+        <div class="row d-flex">
+            <div class="col-md-3">
+                <h6 class="text-muted mb-1 card-title">Order No:</h6>
+                <p class="mb-lg-0 font-size-sm font-weight-bold">{{ pid }}</p>
+            </div>
+            <div class="col-md-3">
+                <h6 class="text-muted mb-1 card-title">Order Date:</h6>
+                <p class="mb-lg-0 font-size-sm font-weight-bold">
+                    {{ c['logistic_date'].strftime("%d-%m-%Y") }}
+                </p>
+            </div>
+            <div class="col-md-3">
+                <h6 class="text-muted mb-1 card-title">Mobile Number:</h6>
+                <p class="mb-0 font-size-sm font-weight-bold">{{ udata['ccode'] }}{{ udata['mobile'] }}</p>
+            </div>
+            <div class="col-md-3">
+                <h6 class="text-muted mb-1 card-title">Customer Name:</h6>
+                <p class="mb-0 font-size-sm font-weight-bold">{{ udata['name'] }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card style-2 mb-2">
+        <div class="card-header">
+            <h4 class="mb-0 card-title">Total Order</h4>
+        </div>
+        <div class="card-body">
+            <ul class="list-group list-group-sm list-group-flush-y list-group-flush-x">
+                <li class="list-group-item d-flex font-size-lg font-weight-bold">
+                    {% if pdata['title'] == 'Cash On Delivery' %}
+                        <span>Net Amount <b>(Remain To Pay)</b></span>
+                    {% else %}
+                        <span>Net Amount <b>(Paid)</b></span>
+                    {% endif %}
+                    <span class="ml-auto float-right">{{ c['total'] }} {{ currency }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card style-2 mb-2">
+        <div class="card-header">
+            <h4 class="mb-0 card-title">Payment & Category & Vehicle</h4>
+        </div>
+        <div class="card-body">
+            <ul class="list-group list-group-sm list-group-flush-y list-group-flush-x">
+                <li class="list-group-item d-flex font-size-lg font-weight-bold">
+                    <span class="card-title">Payment Gateway?</span>
+                    <span class="ml-auto float-right"><img src="{{ pdata['img'] }}" style="width: 20px;"> <b>{{ pdata['title'] }}</b></span>
+                </li>
+                <li class="list-group-item d-flex font-size-lg font-weight-bold">
+                    <span class="card-title">Vehicle Type?</span>
+                    <span class="ml-auto float-right"><img src="{{ vdata['img'] }}" style="width: 20px;"> <b>{{ vdata['title'] }}</b></span>
+                </li>
+                {% if rdata %}
+                <li class="list-group-item d-flex font-size-lg font-weight-bold">
+                    <span class="card-title">Rider Details?</span>
+                    <span class="ml-auto float-right"><img src="{{ rdata['rimg'] }}" style="width: 20px;"> <b>{{ rdata['title'] }} ({{ rdata['mobile'] }})</b></span>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="card style-2">
+        <div class="card-header">
+            <h4 class="mb-0">Pickup & Drop & Order Status Details</h4>
+        </div>
+        <div class="card-body">
+            <div class="row" style="display:flex; flex-wrap: wrap;">
+                <div class="col-md-4">
+                    <p class="mb-2 card-title font-weight-bold">Pickup Address:</p>
+                    <p>{{ c['pickup_address'] }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-2 card-title font-weight-bold">Pickup Name:</p>
+                    <p>{{ udata['name'] }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-2 card-title font-weight-bold">Pickup Mobile:</p>
+                    <p>{{ udata['ccode'] }}{{ udata['mobile'] }}</p>
+                </div>
+
+                <div class="col-md-4">
+                    <p class="mb-2 card-title font-weight-bold">Drop Address:</p>
+                    <p>{{ c['drop_address'] }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-2 card-title font-weight-bold">Drop Name:</p>
+                    <p>{{ udata['name'] }}</p>
+                </div>
+                <div class="col-md-4">
+                    <p class="mb-2 card-title font-weight-bold">Drop Mobile:</p>
+                    <p>{{ udata['ccode'] }}{{ udata['mobile'] }}</p>
+                </div>
+
+                {% if c['p_method_id'] != 2 %}
+                <div class="col-md-12">
+                    <p class="mb-2 card-title font-weight-bold">Transaction Id:</p>
+                    <p>{{ c['trans_id'] }}</p>
+                </div>
+                {% endif %}
+
+                <div class="col-md-12">
+                    <p class="mb-2 card-title font-weight-bold">Order Status:</p>
+                    <p>{{ c['status'] }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

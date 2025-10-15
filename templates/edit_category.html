@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Edit Category</title>
+  <style>
+    body {
+      background-color: #f0f0f0;
+      font-family: sans-serif;
+    }
+
+    .white-frame {
+      background-color: white;
+      color: rgb(97, 95, 95);
+      width: 900px;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      margin: auto;
+    }
+
+    input[type="text"],
+    select {
+      border-radius: 3px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      width: 100%;
+      margin-bottom: 15px;
+      font-size: 14px;
+      box-sizing: border-box;
+      color: rgb(128, 128, 128);
+    }
+
+    input[type="submit"] {
+      background-color: rgb(72, 98, 212);
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 3px;
+      padding: 10px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .custom-file {
+      display: flex;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      overflow: hidden;
+      width: 100%;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+
+    .custom-file input[type="file"] {
+      opacity: 0;
+      position: absolute;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .file-button {
+      background-color: #e0e0e0;
+      padding: 10px;
+      width: 20%;
+      text-align: center;
+      border-right: 1px solid #ccc;
+      position: relative;
+      z-index: 1;
+    }
+
+    .file-name {
+      padding: 10px;
+      width: 60%;
+      background-color: #f9f9f9;
+      color: #555;
+    }
+
+    .file-wrapper {
+      position: relative;
+      width: 100%;
+      display: flex;
+    }
+
+    img {
+      max-width: 150px;
+      height: auto;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .flash-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+
+    .flash-message {
+      padding: 15px 20px;
+      border-radius: 5px;
+      color: white;
+      margin-bottom: 10px;
+      min-width: 250px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .flash-message.success {
+      background-color: rgba(28, 211, 74, 0.9); 
+    }
+
+    .flash-message.danger {
+      background-color: rgba(240, 91, 91, 0.9);
+    }
+
+    .close-btn {
+      position: absolute;
+      right: 10px;
+      top: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash-message {{ category }}">
+            {{ message }}
+            <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="white-frame">
+    <p><strong>Edit Category</strong></p>
+
+    <form method="POST" enctype="multipart/form-data">
+      <label for="category_name">Category Name</label>
+      <input 
+        type="text" 
+        id="category_name" 
+        name="category_name" 
+        value="{{ category.cat_name }}" 
+        placeholder="Enter category name" 
+        required 
+      />
+
+      <label for="cat_img">Category Image</label>
+      <div class="custom-file">
+        <div class="file-wrapper">
+          <div class="file-button">Choose File</div>
+          <div class="file-name" id="file-name">No file chosen</div>
+          <input 
+            type="file" 
+            id="cat_img" 
+            name="cat_img" 
+            onchange="updateFileName(this)" 
+          />
+        </div>
+      </div>
+
+    
+      <label for="category_status">Category Status</label>
+      <select id="category_status" name="category_status" required>
+        <option value="1" {% if category.cat_status == 1 %}selected{% endif %}>Publish</option>
+        <option value="0" {% if category.cat_status == 0 %}selected{% endif %}>Unpublish</option>
+      </select>
+
+      <input type="submit" value="Update Category" />
+    </form>
+  </div>
+
+  <script>
+    function updateFileName(input) {
+      const fileName = input.files.length > 0 ? input.files[0].name : "No file chosen";
+      document.getElementById("file-name").textContent = fileName;
+    }
+  </script>
+
+</body>
+</html>

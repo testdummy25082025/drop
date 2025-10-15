@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Add Sub-Category</title>
+  <style>
+    body {
+      background-color: #f0f0f0;
+      font-family: sans-serif;
+      padding: 20px;
+    }
+
+    .white-frame {
+      background-color: white;
+      border-radius: 12px;
+      padding: 25px;
+      width: 350px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      margin: auto;
+    }
+
+    input[type="text"],
+    select {
+      border-radius: 3px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      width: 100%;
+      margin-bottom: 15px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    input[type="submit"] {
+      background-color: rgb(72, 98, 212);
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 3px;
+      padding: 10px;
+      width: 100%;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="white-frame">
+    <p><strong>Add Sub-Category</strong></p>
+
+    <form method="POST" action="/add-sub-category">
+      <label for="category_id">Select Category</label>
+      <select id="category_id" name="category_id" required>
+        {% for cat in categories %}
+          <option value="{{ cat[0] }}">{{ cat[1] }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="sub_category_name">Sub-Category Name</label>
+      <input type="text" id="sub_category_name" name="sub_category_name" placeholder="Enter sub-category name" required />
+
+      <label for="sub_category_status">Sub-Category Status</label>
+      <select id="sub_category_status" name="sub_category_status" required>
+        <option value="1">Publish</option>
+        <option value="0">Unpublish</option>
+      </select>
+
+      <input type="submit" value="Add Sub-Category" />
+    </form>
+  </div>
+
+</body>
+</html>

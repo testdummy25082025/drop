@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+    {% include 'include/head.html' %}
+
+<body>
+    <div id="layout-wrapper">
+
+        {% include 'include/inside.html' %}
+        {% include 'include/sidebar.html' %}
+
+        <div class="main-content">
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <table id="datatable" class="table dt-responsive nowrap w-100">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-center">Sr No.</th>
+                                                <th>Payment Gateway Name</th>
+                                                <th>Payment Gateway Subtitle</th>
+                                                <th>Payment Gateway Image</th>
+                                                <th>Payment Gateway Status</th>
+                                                <th>Show On Wallet?</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                    <tbody>
+                                    {% for row in payments %}
+                                    <tr>
+                                        <td class="text-center">{{ loop.index }}</td>
+                                        <td>{{ row.title }}</td>
+                                        <td>{{ row.subtitle }}</td>
+
+                                        <td class="align-middle">
+                                        {% if row.img %}
+                                        <img src="data:image/png;base64,{{ row.img }}" width="60" height="60" />
+                                        {% else %}
+                                        <span>No Image</span>
+                                        {% endif %}
+                                        </td>
+
+                                        <td>
+                                        {% if row.status == 1 %}
+                                        <span class="badge rounded-pill bg-success font-size-12">Publish</span>
+                                        {% else %}
+                                        <span class="badge rounded-pill bg-danger font-size-12">Unpublish</span>
+                                        {% endif %}
+                                        </td>
+
+                                        <td>
+                                        {% if row.p_show == 1 %}
+                                        <span class="badge rounded-pill bg-success font-size-12">Publish</span>
+                                        {% else %}
+                                        <span class="badge rounded-pill bg-danger font-size-12">Unpublish</span>
+                                        {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="/edit-payment/{{ row.id }}" class="btn btn-primary">Edit</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    </tbody>
+
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- end row -->
+                </div> <!-- container-fluid -->
+            </div> <!-- End Page-content -->
+        </div> <!-- end main content -->
+    </div>
+
+    {% include 'include/lundryfoot.html' %}
+</body>
+</html>

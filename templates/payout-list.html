@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>List Rider</title>
+</head>
+<body>
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="mb-3">Payout List</h4>
+
+                        <!-- Flash messages -->
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                        <div class="flash-container">
+                            {% for category, message in messages %}
+                            <div class="flash-message {{ category }}">
+                                {{ message }}
+                                <span class="close-btn" onclick="this.parentElement.style.display='none';">&times;</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+
+                        {% if payout_detail %}
+                        <!-- Payout Form -->
+                        <form class="form" method="post" enctype="multipart/form-data">
+                            <div class="form-group">
+                                <label>PayOut By?</label>
+                                <select name="pby" class="form-control" required>
+                                    <option value="">Select a Method</option>
+                                    <option value="upi" {% if payout_detail.type == 'upi' %}selected{% endif %}>UPI</option>
+                                    <option value="bank" {% if payout_detail.type == 'bank' %}selected{% endif %}>BANK</option>
+                                    <option value="paypal" {% if payout_detail.type == 'paypal' %}selected{% endif %}>PAYPAL</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>PayOut Image?</label>
+                                <input type="hidden" name="request_id" value="{{ payout_detail.id }}">
+                                <input type="file" name="p_proof" class="form-control" required>
+                            </div>
+
+                            <button name="mark_com" class="btn btn-primary">Complete Payout <i class="fas fa-receipt"></i></button>
+                        </form>
+
+                        {% else %}
+                        <!-- Payout Table -->
+                        <table id="datatable" class="table dt-responsive nowrap w-100">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Request Id</th>
+                                <th>Amount</th>
+                                <th>Delivery Boy Name</th>
+                                <th>Payment Receive Details</th>
+                                <th>Payment Prefer Method</th>
+                                <th>Delivery Boy Mobile</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for row in payout_settings %}
+                            {% set rider = riders[row.id] %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ row.rid }}</td>
+                                <td>{{ row.amt }} {{ settings }}</td>
+                                <td>{{ rider.title }}</td>
+                                <td>
+                                    {% if row.type == 'upi' %}
+                                        {{ rider.upi_id }}
+                                    {% elif row.type == 'paypal' %}
+                                        {{ rider.paypal_id }}
+                                    {% else %}
+                                        Bank Name: {{ rider.bank_name }}<br>
+                                        A/C No: {{ rider.acc_number }}<br>
+                                        A/C Name: {{ rider.receipt_name }}<br>
+                                        IFSC CODE: {{ rider.ifsc }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ row.type|capitalize }}</td>
+                                <td>{{ rider.mobile }}</td>
+                                <td>{{ row.status|capitalize }}</td>
+                                <td>
+                                    {% if row.status == 'pending' %}
+                                    <a href="?payout={{ row.id }}">
+                                        <button class="btn shadow-z-2 btn-danger gradient-pomegranate">Make A Payout</button>
+                                    </a>
+                                    {% else %}
+                                    <p>{{ row.status|capitalize }}</p>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% include 'include/lundryfoot.html' %}
+</div>
+</body>
+</html>

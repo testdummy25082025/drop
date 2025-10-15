@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'include/head.html' %}
+    <title>Add Coupon</title>
+</head>
+<body>
+<div id="layout-wrapper">
+    {% include 'include/inside.html' %}
+    {% include 'include/sidebar.html' %}
+
+    <div class="main-content">
+        <div class="page-content">
+            <div class="container-fluid">
+
+                <!-- Trigger Button -->
+                <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#addCouponModal">
+                    Add Coupon
+                </button>
+                <div class="modal fade" id="addCouponModal" tabindex="-1" aria-labelledby="addCouponLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="addCouponLabel">Add Coupon</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <div class="modal-body">
+                                <form method="POST" enctype="multipart/form-data" action="{{ url_for('add_coupon') }}">
+                                    <div class="row mb-3">
+                                        <div class="col-md-4">
+                                            <label class="card-title mb-2" for="coupon_image">Image</label>
+                                            <input type="file" class="form-control" id="coupon_image" name="coupon_image" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label>Coupon Expiry Date</label>
+                                            <input type="date" name="coupon_expired_date" class="form-control" required>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="col-md-4 col-lg-4 col-xs-12 col-sm-12">
+                                                <label class="card-title mb-2" for="coupon_ctitle">Coupon Code</label>
+                                                <div style="display: flex; align-items: center;">
+                                                    <input type="text" class="form-control" id="coupon_ctitle" name="coupon_ctitle" placeholder="Enter couponcode" required />
+                                                    <button id="gen_code" type="button" class="btn btn-success pads" style="margin-left: 8px;">
+                                                        <i data-feather="refresh-ccw" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-3">
+                                        <div class="col-md-3">
+                                            <label class="card-title mb-2" for="coupon_title">Title</label>
+                                            <input type="text" class="form-control" id="coupon_title" name="coupon_title" placeholder="Enter title" required />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="card-title mb-2" for="coupon_subtitle">Subtitle</label>
+                                            <input type="text" class="form-control" id="coupon_subtitle" name="coupon_subtitle" placeholder="Enter subtitle" required />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="card-title mb-2" for="coupon_status">Status</label>
+                                            <select class="form-control" id="coupon_status" name="coupon_code_status" required>
+                                                <option value="1">Publish</option>
+                                                <option value="0">Unpublish</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label>Coupon Min Order Amount</label>
+                                            <input type="number" id="coupon_min_amount" class="form-control" name="coupon_min_amount" step="1" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="coupon_value">Coupon Value</label>
+                                            <input type="number" id="coupon_value" class="form-control" name="coupon_value" step="1" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="row mb-3">
+                                        <div class="col-md-12">
+                                            <label for="coupon_desc">Coupon Description</label>
+                                            <textarea class="form-control rez" rows="5" id="coupon_desc" name="coupon_desc"></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 mt-3">
+                                        <button type="submit" class="btn btn-primary mb-2">Add</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+                <!-- Modal End -->
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'include/lundryfoot.html' %}
+
+<!-- Bootstrap JS (required for modal) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Optional: Feather icons -->
+<script>
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+
+    document.getElementById("gen_code").addEventListener("click", function () {
+        // Example: Generate 8-character random code
+        const code = Math.random().toString(36).substring(2, 10).toUpperCase();
+        document.getElementById("coupon_ctitle").value = code;
+    });
+</script>
+</body>
+</html>
